@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from '@/App.vue';
 import WidgetApp from '@/WidgetApp.vue';
-import { askNasShell } from '@/services/nasShell';
+import { askNasShell, readSmart } from '@/services/nasShell';
 import { readTelemetry } from '@/services/monitor';
 import { setLocale } from '@/i18n';
 import { telemetry } from '@/tests/fixtures/telemetry';
@@ -10,6 +10,8 @@ import { telemetry } from '@/tests/fixtures/telemetry';
 vi.mock('@/services/nasShell', () => ({
   askNasShell: vi.fn(),
   listenNasShell: vi.fn(() => () => undefined),
+  notifyNasShell: vi.fn(() => true),
+  readSmart: vi.fn(),
   readyNasShell: vi.fn(),
 }));
 
@@ -22,6 +24,9 @@ beforeEach(() => {
   setLocale('it');
   vi.mocked(askNasShell).mockReset().mockResolvedValue(null);
   vi.mocked(readTelemetry).mockReset().mockResolvedValue(telemetry());
+  vi.mocked(readSmart)
+    .mockReset()
+    .mockResolvedValue({ temperature: { current: 39 } });
 });
 afterEach(() => {
   document.body.innerHTML = '';
@@ -33,6 +38,9 @@ it('opens on the monitor, moves to the processes and opens the options', async (
   expect(wrapper.get('h1').text()).toBe('Monitor');
   expect(readTelemetry).toHaveBeenCalled();
 
+  expect(readSmart).toHaveBeenCalledExactlyOnceWith('sda');
+  expect(wrapper.get('[data-testid="sensor_disk-sda-smart"]').text()).toContain('39 °C');
+
   await wrapper.get('[data-testid="section_processes"]').trigger('click');
   expect(wrapper.get('h1').text()).toBe('Processi');
   await wrapper.get('[data-testid="process_1"]').trigger('contextmenu');
@@ -43,6 +51,11 @@ it('opens on the monitor, moves to the processes and opens the options', async (
     { id: 1, started: 900, action: 'restart' },
     125000,
   );
+
+  await wrapper.get('[data-testid="section_monitor"]').trigger('click');
+  await flushPromises();
+  expect(readSmart).toHaveBeenCalledOnce();
+  expect(wrapper.get('[data-testid="sensor_disk-sda-smart"]').text()).toContain('39 °C');
 
   await wrapper.get('[data-testid="options_open"]').trigger('click');
   expect(document.querySelector('[data-testid="options"]')).not.toBeNull();

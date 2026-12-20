@@ -8,23 +8,32 @@ import type {
   SensorMetric,
 } from '@/types';
 
-export const GROUPS: SensorGroup[] = ['cpu', 'gpu', 'ram', 'disk'];
+export const GROUPS: SensorGroup[] = ['cpu', 'gpu', 'ram', 'disk', 'board'];
 
-const UNITS: Record<SensorMetric, string> = {
-  temperature: '°C',
-  usage: '%',
-  power: 'W',
-  tdp: 'W',
+/** A clock from a thousand megahertz up reads in gigahertz. */
+function frequency(megahertz: number) {
+  return megahertz >= 1000 ? `${(megahertz / 1000).toFixed(2)} GHz` : `${megahertz.toFixed(0)} MHz`;
+}
+
+const FORMATS: Record<SensorMetric, (value: number) => string> = {
+  temperature: (value) => `${value.toFixed(0)} °C`,
+  usage: (value) => `${value.toFixed(0)}%`,
+  power: (value) => `${value.toFixed(1)} W`,
+  tdp: (value) => `${value.toFixed(1)} W`,
+  frequency,
+  fan: (value) => `${value.toFixed(0)} RPM`,
+  voltage: (value) => `${value.toFixed(2)} V`,
+  memory: (value) => `${value.toFixed(1)} GB`,
+  load: (value) => value.toFixed(2),
 };
 
 export function formatValue(sensor: Pick<Sensor, 'metric' | 'value'>) {
-  const digits = sensor.metric === 'usage' || sensor.metric === 'temperature' ? 0 : 1;
-  const value = sensor.value.toFixed(digits);
-  return sensor.metric === 'usage' ? `${value}%` : `${value} ${UNITS[sensor.metric]}`;
+  return FORMATS[sensor.metric](sensor.value);
 }
 
+/** Only shares and degrees fill a bar, the other readings have no ceiling to measure against. */
 export function fill(sensor: Pick<Sensor, 'metric' | 'value'>) {
-  if (sensor.metric === 'power' || sensor.metric === 'tdp') {
+  if (sensor.metric !== 'usage' && sensor.metric !== 'temperature') {
     return null;
   }
 
@@ -89,6 +98,12 @@ export function readingOf(data: unknown): DiskReading {
   return typeof current === 'number' && Number.isFinite(current)
     ? { state: 'temperature', celsius: current }
     : { state: 'missing' };
+}
+
+/** Why a S.M.A.R.T. reading failed, told apart only as far as the next step differs. */
+export function failedReading(cause: unknown): DiskReading {
+  const launcher = cause instanceof Error && cause.message === 'Launcher unavailable';
+  return { state: 'failed', cause: launcher ? 'launcher' : 'disk' };
 }
 
 export function inGroup(sensors: Sensor[], group: SensorGroup) {

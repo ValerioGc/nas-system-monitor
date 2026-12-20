@@ -78,6 +78,10 @@ async function openInShell(
       } }, location.origin);
       return;
     }
+    if (data.type === 'notify') {
+      window.asked.push(['notify', { title: data.title, message: data.message, tone: data.tone }]);
+      return;
+    }
     if (!(data.type in answers)) return;
     window.asked.push([data.type, data.payload ?? data.device]);
     let answer;
@@ -201,30 +205,41 @@ test('the monitor shows the sensors part by part and chooses those of the widget
   await expect(app.getByTestId('options')).toContainText('sda (WDC) · Temperatura');
 });
 
-test('disk temperatures that no sensor gives are read on request, without waking a disk', async ({
+test('disk temperatures that no sensor gives are read on opening and on request, without waking a disk', async ({
   page,
 }) => {
   const app = await openInShell(page);
   const disks = app.getByTestId('group_disk');
   await expect(disks).toContainText('35 °C');
-  expect((await asked(page)).filter(([type]) => type === 'smart-disk')).toEqual([]);
-
-  const button = app.getByTestId('disk_read_temperatures');
-  await expect(button).toHaveAttribute('title', /non vengono svegliati/);
-  await button.click();
 
   const smart = app.getByTestId('sensor_disk-sdc-smart');
   await expect(smart).toContainText('47 °C');
   await expect(smart).toContainText('sdc (ST8000) · S.M.A.R.T.');
   await expect(smart).toHaveClass(/tone_warning/);
   await expect(app.getByTestId('sensor_pin_disk-sdc-smart')).toHaveCount(0);
-  await expect(app.getByTestId('disk_note_sdb')).toHaveText(
-    'sdb (ST4000) · in standby, non svegliato',
-  );
   expect((await asked(page)).filter(([type]) => type === 'smart-disk')).toEqual([
     ['smart-disk', 'sdb'],
     ['smart-disk', 'sdc'],
   ]);
+  expect((await asked(page)).filter(([type]) => type === 'notify')).toEqual([]);
+
+  const button = app.getByTestId('disk_read_temperatures');
+  await expect(button).toHaveAttribute('title', /non vengono svegliati/);
+  await button.click();
+
+  await expect
+    .poll(async () => (await asked(page)).filter(([type]) => type === 'notify'))
+    .toEqual([
+      [
+        'notify',
+        {
+          title: 'Dischi in standby',
+          message: 'sdb (ST4000). I dischi in standby non vengono svegliati per la lettura.',
+          tone: 'info',
+        },
+      ],
+    ]);
+  expect((await asked(page)).filter(([type]) => type === 'smart-disk')).toHaveLength(4);
 });
 
 test('the processes are filtered, ended and restarted from their menu', async ({ page }) => {

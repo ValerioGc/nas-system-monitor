@@ -138,7 +138,11 @@ function keyed(process: ProcessEntry, event: KeyboardEvent) {
           @contextmenu.prevent="emit('context', process, $event)"
           @keydown="keyed(process, $event)"
         >
-          <td v-for="column in columns" :key="column" :class="`column_${column}`">
+          <td
+            v-for="column in columns"
+            :key="column"
+            :class="[`column_${column}`, { nas_selectable: column === 'name' }]"
+          >
             {{ cell(process, column) }}
           </td>
         </tr>

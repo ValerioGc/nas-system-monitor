@@ -1,8 +1,9 @@
 export type Section = 'monitor' | 'processes';
 
-export type SensorGroup = 'cpu' | 'gpu' | 'ram' | 'disk';
+export type SensorGroup = 'cpu' | 'gpu' | 'ram' | 'disk' | 'board';
 
-export type SensorMetric = 'temperature' | 'usage' | 'power' | 'tdp';
+export type SensorMetric =
+  'temperature' | 'usage' | 'power' | 'tdp' | 'frequency' | 'fan' | 'voltage' | 'memory' | 'load';
 
 export interface Sensor {
   id: string;
@@ -17,7 +18,7 @@ export type DiskReading =
   | { state: 'temperature'; celsius: number }
   | { state: 'standby' }
   | { state: 'missing' }
-  | { state: 'failed'; reason: string };
+  | { state: 'failed'; cause: 'launcher' | 'disk' };
 
 export type ProcessKind = 'user' | 'nas' | 'system';
 

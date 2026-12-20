@@ -133,9 +133,11 @@ interface. `kind` tells apart user processes, NAS services and system. `gpu` com
 `fdinfo` counters and stays `null` when it cannot be read. If the collection is not available,
 the endpoint answers 503 with a JSON error.
 
-`sensors` lists usage, temperatures and power by the groups `cpu`, `gpu`, `ram`, `disk`. The
-collection uses `hwmon`, RAPL, the AMD/Intel data and, when available and reachable,
-`nvidia-smi`. The disks are only native SATA and NVMe, with activity and temperatures reported by
+`sensors` lists usage, temperatures, power, frequencies, fans, voltages, memory and load averages
+by the groups `cpu`, `gpu`, `ram`, `disk`, `board`. The collection uses `hwmon`, RAPL, `cpufreq`,
+`/proc/loadavg`, `/proc/meminfo`, `/proc/pressure/memory`, the AMD/Intel data and, when available
+and reachable, `nvidia-smi`. The mainboard group holds the fans of a `hwmon` chip that is not a
+graphics card, and its voltages only when the driver names them. The disks are only native SATA and NVMe, with activity and temperatures reported by
 the hardware. Cumulative counters become rates between two samples and show zero at the first
 sample. The identifiers of the sensors stay stable. The privileged operations on processes stay
 mediated by the launcher, with an independent check of the data of the request.

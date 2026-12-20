@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isReactive, reactive } from 'vue';
-import { askNasShell, readSmart } from '@/services/nasShell';
+import { askNasShell, notifyNasShell, readSmart } from '@/services/nasShell';
 
 let parent: { postMessage: ReturnType<typeof vi.fn> };
 let originalParent: PropertyDescriptor | undefined;
@@ -29,6 +29,17 @@ afterEach(() => {
 });
 
 describe('the conversation with the shell', () => {
+  it('sends a notification to the launcher with its tone', () => {
+    expect(notifyNasShell('Disk temperature not read', 'sda. Reading failed', 'error')).toBe(true);
+    expect(parent.postMessage.mock.calls.at(-1)?.[0]).toMatchObject({
+      nas: 1,
+      type: 'notify',
+      title: 'Disk temperature not read',
+      message: 'sda. Reading failed',
+      tone: 'error',
+    });
+  });
+
   it('asks with a request id and resolves with what the shell answers', async () => {
     const asked = askNasShell<{ notifyFailures: boolean }>('process-action', {
       notifyFailures: true,

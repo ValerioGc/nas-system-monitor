@@ -1,21 +1,28 @@
 <script setup lang="ts">
 
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from '@/i18n';
 import { usePreferences, WIDGET_SENSOR_LIMIT } from '@/composables/usePreferences';
-import { readSmart } from '@/services/nasShell';
+import { notifyNasShell, readSmart } from '@/services/nasShell';
 import type { DiskReading, Sensor, SensorGroup, SystemMetrics } from '@/types';
-import { disksWithoutTemperature, GROUPS, inGroup, readingOf } from '@/utils/sensors';
-import { NasIcon } from '@valeriogc/nas-base-app';
+import {
+  disksWithoutTemperature,
+  failedReading,
+  GROUPS,
+  inGroup,
+  readingOf,
+} from '@/utils/sensors';
+import { NasIcon, type NotificationTone } from '@valeriogc/nas-base-app';
 
 import SensorCard from '@/components/monitor/SensorCard.vue';
 
 import cpu from '@/assets/icons/cpu.svg?url';
+import board from '@/assets/icons/board.svg?url';
 import disk from '@/assets/icons/disk.svg?url';
 import gpu from '@/assets/icons/gpu.svg?url';
 import ram from '@/assets/icons/ram.svg?url';
 
-const GROUP_ICONS: Record<SensorGroup, string> = { cpu, gpu, ram, disk };
+const GROUP_ICONS: Record<SensorGroup, string> = { cpu, gpu, ram, disk, board };
 
 interface Props {
   sensors: Sensor[];
@@ -51,36 +58,74 @@ const smartCards = computed(() =>
   }),
 );
 
-const smartNotes = computed(() =>
-  unread.value.flatMap(({ name, device }) => {
-    const found = readings.value[name];
-    if (!found || found.state === 'temperature') {
-      return [];
-    }
-    const text =
-      found.state === 'failed'
-        ? t.value.diskReadFailed(found.reason)
-        : t.value.diskStates[found.state];
-    return [{ name, text: `${device} · ${text}` }];
-  }),
-);
+const NOTICE_TONES: Record<Exclude<DiskReading['state'], 'temperature'>, NotificationTone> = {
+  failed: 'error',
+  missing: 'warning',
+  standby: 'info',
+};
 
-async function readTemperatures() {
+/**
+ * One notification for each outcome without degrees, naming every disk it concerns. The reading
+ * made on opening reports only the failures.
+ */
+function notifyUnread(disks: { name: string; device: string }[], automatic: boolean) {
+  const notices = new Map<
+    string,
+    { tone: NotificationTone; title: string; detail: string; devices: string[] }
+  >();
+  for (const { name, device } of disks) {
+    const found = readings.value[name];
+    if (!found || found.state === 'temperature' || (automatic && found.state !== 'failed')) {
+      continue;
+    }
+    const key = found.state === 'failed' ? found.cause : found.state;
+    const notice = notices.get(key) ?? {
+      tone: NOTICE_TONES[found.state],
+      title: t.value.diskNotices[found.state],
+      detail: t.value.diskNoticeDetails[key],
+      devices: [],
+    };
+    notice.devices.push(device);
+    notices.set(key, notice);
+  }
+  for (const { tone, title, detail, devices } of notices.values()) {
+    notifyNasShell(title, `${devices.join(', ')}. ${detail}`, tone);
+  }
+}
+
+async function readingFor(name: string): Promise<DiskReading> {
+  try {
+    return readingOf(await readSmart(name));
+  } catch (cause) {
+    return failedReading(cause);
+  }
+}
+
+/**
+ * Reads the disks one after the other, since the launcher serves one S.M.A.R.T. request at a
+ * time, and shows each temperature as soon as it arrives.
+ */
+async function readTemperatures(automatic: boolean) {
   reading.value = true;
   const disks = unread.value;
-  const answers = await Promise.allSettled(disks.map(({ name }) => readSmart(name)));
-  readings.value = Object.fromEntries(
-    disks.map(({ name }, index): [string, DiskReading] => {
-      const answer = answers[index];
-      if (answer?.status === 'fulfilled') {
-        return [name, readingOf(answer.value)];
-      }
-      const reason = answer?.reason instanceof Error ? answer.reason.message : '';
-      return [name, { state: 'failed', reason }];
-    }),
-  );
+  for (const { name } of disks) {
+    readings.value = { ...readings.value, [name]: await readingFor(name) };
+  }
   reading.value = false;
+  notifyUnread(disks, automatic);
 }
+
+let readOnOpening = false;
+watch(
+  unread,
+  (disks) => {
+    if (disks.length && !readOnOpening) {
+      readOnOpening = true;
+      void readTemperatures(true);
+    }
+  },
+  { immediate: true },
+);
 
 const summary = computed(() => {
   const machine = props.metrics;
@@ -135,7 +180,7 @@ const summary = computed(() => {
           :disabled="reading"
           :title="t.readTemperaturesHint"
           data-testid="disk_read_temperatures"
-          @click="readTemperatures"
+          @click="readTemperatures(false)"
         >
           {{ reading ? t.readingTemperatures : t.readTemperatures }}
         </button>
@@ -154,16 +199,6 @@ const summary = computed(() => {
         </template>
       </div>
       <p v-else class="muted sensor_none">{{ t.noSensors }}</p>
-      <ul v-if="group === 'disk' && smartNotes.length" class="disk_notes" aria-live="polite">
-        <li
-          v-for="note in smartNotes"
-          :key="note.name"
-          class="muted"
-          :data-testid="`disk_note_${note.name}`"
-        >
-          {{ note.text }}
-        </li>
-      </ul>
     </section>
   </section>
 </template>
@@ -215,15 +250,6 @@ const summary = computed(() => {
   justify-content: space-between;
   gap: 8px 12px;
   margin: 0 0 12px;
-}
-
-.disk_notes {
-  display: grid;
-  gap: 4px;
-  margin: 10px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
 }
 
 .sensor_grid {

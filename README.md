@@ -5,9 +5,13 @@ processes run on it, and draws the process widget of the launcher.
 
 - **Monitor**: summary of physical cores, logical threads, used/total RAM and uptime; temperatures,
   usage and power (with its limit, the TDP) of processor, graphics card, memory and disks, one
-  section per kind. Every sensor can be pinned to the widget, up to six. The disk section includes
-  only native SATA and NVMe devices, excluding USB. What the machine does not report is missing: a
-  virtual machine often has only the usage of processor and memory.
+  section per kind. The processor also shows its frequency and load averages, the graphics card
+  its clocks, video memory and fan, the memory its cache, swap and pressure, and a mainboard
+  section the fans and named voltages. Every sensor can be pinned to the widget, up to six. The disk section includes
+  only native SATA and NVMe devices, excluding USB. A disk whose sensors give no temperature is
+  read through S.M.A.R.T. when the app opens and again on request, one disk at a time and without
+  waking a disk in standby. What the machine does not report is missing: a virtual machine often
+  has only the usage of processor and memory.
 - **Processes**: every process of the NAS with CPU, GPU, RAM and state, filtered by user, NAS or
   system processes or all of them, and with a switch that hides the idle ones using nothing (CPU,
   GPU and RAM at zero). The right click (or the menu key) closes a process or restarts its service;

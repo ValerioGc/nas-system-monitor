@@ -101,11 +101,35 @@ fn a_counter_becomes_a_rate_between_two_readings() {
 
 #[test]
 fn nvidia_smi_lines_become_sensors_without_the_values_the_card_lacks() {
-    let found = sensors::nvidia_sensors("0, RTX 3060, 37, 54, [N/A], 170.00\nbroken line\n");
+    let found = sensors::nvidia_sensors(
+        "0, RTX 3060, 37, 54, [N/A], 170.00, 1830, 7501, 3072, 12288, [N/A]\n\
+         1, T400, 5, 40, 10.00, 31.00, 300, 405, 0, 0, 30\nbroken line\n",
+    );
     let ids: Vec<&str> = found.iter().map(|sensor| sensor.id.as_str()).collect();
-    assert_eq!(ids, ["nvidia0-usage", "nvidia0-temp-0", "nvidia0-tdp"]);
+    assert_eq!(
+        ids,
+        [
+            "nvidia0-usage",
+            "nvidia0-temp-0",
+            "nvidia0-tdp",
+            "nvidia0-freq-0",
+            "nvidia0-freq-1",
+            "nvidia0-vram",
+            "nvidia1-usage",
+            "nvidia1-temp-0",
+            "nvidia1-power",
+            "nvidia1-tdp",
+            "nvidia1-freq-0",
+            "nvidia1-freq-1",
+            "nvidia1-fan-0",
+        ]
+    );
     assert_eq!(found[0].device, "GPU 0 (RTX 3060)");
     assert_eq!(found[2].value, 170.0);
+    assert_eq!(found[3].metric, sensors::Metric::Frequency);
+    assert_eq!(found[3].value, 1830.0);
+    assert_eq!(found[5].value, 25.0);
+    assert_eq!(found[12].value, 30.0);
 }
 
 #[test]
@@ -250,4 +274,23 @@ async fn readings_close_together_share_one_look_at_the_machine() {
     shared(&state).await.expect("a new reading");
     let after = state.latest.lock().await.as_ref().map(|(at, _)| *at);
     assert!(after > before);
+}
+
+#[test]
+fn a_graphics_card_reports_its_video_memory_and_an_intel_one_its_clock() {
+    let root = std::env::temp_dir().join(format!("nas-monitor-vram-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let device = root.join("device");
+    fs::create_dir_all(device.join("tile0/gt0/freq0")).unwrap();
+    fs::write(device.join("mem_info_vram_used"), "2147483648\n").unwrap();
+    fs::write(device.join("mem_info_vram_total"), "8589934592\n").unwrap();
+    fs::write(device.join("tile0/gt0/freq0/cur_freq"), "1250\n").unwrap();
+
+    assert_eq!(sensors::video_memory(&device), Some(25.0));
+    assert_eq!(sensors::intel_frequency(&root, &device), Some(1250.0));
+    fs::write(root.join("gt_cur_freq_mhz"), "350\n").unwrap();
+    assert_eq!(sensors::intel_frequency(&root, &device), Some(350.0));
+    fs::write(device.join("mem_info_vram_total"), "0\n").unwrap();
+    assert_eq!(sensors::video_memory(&device), None);
+    fs::remove_dir_all(root).unwrap();
 }

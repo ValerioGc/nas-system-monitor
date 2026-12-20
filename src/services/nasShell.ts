@@ -1,5 +1,5 @@
 import { toRaw } from 'vue';
-import { createNasShell } from '@valeriogc/nas-base-app';
+import { createNasShell, type NotificationTone } from '@valeriogc/nas-base-app';
 
 type ShellRequest = 'process-action';
 
@@ -22,6 +22,11 @@ export async function askNasShell<T>(
   }
 
   return answer.data as T;
+}
+
+/** Shows a notification of the launcher, false when no launcher can show it. */
+export function notifyNasShell(title: string, message: string, tone: NotificationTone): boolean {
+  return shell.notify(title, message, tone);
 }
 
 const SMART_TIMEOUT_MS = 45000;

@@ -1,4 +1,5 @@
-//! Hardware sensors for CPU, GPU, RAM and disks, read from `/sys` and, when present, `nvidia-smi`.
+//! Hardware sensors for CPU, GPU, RAM, disks and mainboard, read from `/sys`, `/proc` and, when
+//! present, `nvidia-smi`.
 //!
 //! Cumulative counters become rates between two readings and report zero on the first one.
 
@@ -18,9 +19,11 @@ pub enum Group {
     Gpu,
     Ram,
     Disk,
+    Board,
 }
 
-/// Unit of a sensor value, in degrees Celsius, percent or watts.
+/// Unit of a sensor value, in degrees Celsius, percent, watts, megahertz, revolutions per minute,
+/// volts, gigabytes, or the number of runnable tasks of a load average.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Metric {
@@ -28,6 +31,11 @@ pub enum Metric {
     Usage,
     Power,
     Tdp,
+    Frequency,
+    Fan,
+    Voltage,
+    Memory,
+    Load,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -100,7 +108,7 @@ pub(super) fn sensor(
 }
 
 impl Raw {
-    fn add(&mut self, found: Sensor) {
+    pub(super) fn add(&mut self, found: Sensor) {
         self.ready.push(found);
     }
 
@@ -222,13 +230,14 @@ pub fn read(zone: Option<f64>) -> Raw {
         ));
     }
     rapl(&mut raw);
+    super::system::read(&mut raw);
     graphics(&mut raw);
     nvidia(&mut raw);
     disks(&mut raw);
     raw
 }
 
-fn children(directory: &Path) -> Vec<PathBuf> {
+pub(super) fn children(directory: &Path) -> Vec<PathBuf> {
     let mut found: Vec<PathBuf> = fs::read_dir(directory)
         .map(|entries| entries.flatten().map(|entry| entry.path()).collect())
         .unwrap_or_default();
@@ -236,11 +245,11 @@ fn children(directory: &Path) -> Vec<PathBuf> {
     found
 }
 
-fn number(path: &Path) -> Option<u64> {
+pub(super) fn number(path: &Path) -> Option<u64> {
     read_trimmed(path)?.parse().ok()
 }
 
-fn name_of(path: &Path) -> String {
+pub(super) fn name_of(path: &Path) -> String {
     path.file_name()
         .and_then(|name| name.to_str())
         .unwrap_or_default()
@@ -384,15 +393,69 @@ fn graphics(raw: &mut Raw) {
                 busy as f64,
             ));
         }
+        if let Some(share) = video_memory(&device) {
+            raw.add(sensor(
+                format!("{id}-vram"),
+                Group::Gpu,
+                &part,
+                "video memory",
+                Metric::Usage,
+                share,
+            ));
+        }
+        if let Some(megahertz) = intel_frequency(&card, &device) {
+            raw.add(sensor(
+                format!("{id}-freq-0"),
+                Group::Gpu,
+                &part,
+                "core",
+                Metric::Frequency,
+                megahertz,
+            ));
+        }
         for directory in hwmon_of(&device) {
             add_graphics_hwmon(raw, &directory, &id, &part);
         }
     }
 }
 
-/// Temperature, power and power limit from a GPU `hwmon` directory.
+/// Share of the video memory in use, from the counters of `amdgpu`.
+pub fn video_memory(device: &Path) -> Option<f64> {
+    let used = number(&device.join("mem_info_vram_used"))?;
+    let total = number(&device.join("mem_info_vram_total")).filter(|total| *total > 0)?;
+    Some(round(used as f64 * 100.0 / total as f64))
+}
+
+/// Current frequency in megahertz of an Intel GPU, on `i915` or on `xe`.
+pub fn intel_frequency(card: &Path, device: &Path) -> Option<f64> {
+    number(&card.join("gt_cur_freq_mhz"))
+        .or_else(|| number(&device.join("tile0/gt0/freq0/cur_freq")))
+        .map(|megahertz| megahertz as f64)
+}
+
+/// Temperature, power, power limit, clocks and fan from a GPU `hwmon` directory.
 fn add_graphics_hwmon(raw: &mut Raw, directory: &Path, id: &str, part: &str) {
     add_temperatures(raw, directory, Group::Gpu, id, part);
+    for (index, label, hertz) in super::system::inputs(directory, "freq") {
+        raw.add(sensor(
+            format!("{id}-freq-{index}"),
+            Group::Gpu,
+            part,
+            &label,
+            Metric::Frequency,
+            round(hertz as f64 / 1e6),
+        ));
+    }
+    for (index, label, speed) in super::system::inputs(directory, "fan") {
+        raw.add(sensor(
+            format!("{id}-fan-{index}"),
+            Group::Gpu,
+            part,
+            &label,
+            Metric::Fan,
+            speed as f64,
+        ));
+    }
     let power =
         watts(&directory.join("power1_average")).or_else(|| watts(&directory.join("power1_input")));
     if let Some(power) = power {
@@ -450,7 +513,7 @@ fn nvidia(raw: &mut Raw) {
         .args([
             "2",
             "nvidia-smi",
-            "--query-gpu=index,name,utilization.gpu,temperature.gpu,power.draw,power.limit",
+            "--query-gpu=index,name,utilization.gpu,temperature.gpu,power.draw,power.limit,clocks.gr,clocks.mem,memory.used,memory.total,fan.speed",
             "--format=csv,noheader,nounits",
         ])
         .output()
@@ -467,16 +530,26 @@ pub fn nvidia_sensors(text: &str) -> Vec<Sensor> {
     let mut found = Vec::new();
     for line in text.lines() {
         let fields: Vec<&str> = line.split(',').map(str::trim).collect();
-        let [index, name, usage, temperature, power, limit] = fields[..] else {
+        let [index, name, usage, temperature, power, limit, core, memory, used, total, fan] =
+            fields[..]
+        else {
             continue;
         };
         let part = format!("GPU {index} ({name})");
         let id = format!("nvidia{index}");
+        let video = match (used.parse::<f64>(), total.parse::<f64>()) {
+            (Ok(used), Ok(total)) if total > 0.0 => (used * 100.0 / total).to_string(),
+            _ => String::new(),
+        };
         for (suffix, label, metric, value) in [
             ("usage", "usage", Metric::Usage, usage),
             ("temp-0", "core", Metric::Temperature, temperature),
             ("power", "power", Metric::Power, power),
             ("tdp", "power limit", Metric::Tdp, limit),
+            ("freq-0", "core", Metric::Frequency, core),
+            ("freq-1", "memory", Metric::Frequency, memory),
+            ("vram", "video memory", Metric::Usage, video.as_str()),
+            ("fan-0", "fan", Metric::Usage, fan),
         ] {
             if let Ok(value) = value.parse::<f64>() {
                 found.push(sensor(

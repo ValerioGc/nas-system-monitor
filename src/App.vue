@@ -31,19 +31,21 @@ const { telemetry, sensors, processes, error, actionError, acting, load, act } =
         {{ error }}
         <button type="button" class="action_button" @click="load">{{ t.retry }}</button>
       </p>
-      <MonitorPage
-        v-if="section === 'monitor'"
-        :sensors="sensors"
-        :metrics="telemetry?.metrics ?? null"
-      />
-      <ProcessesPage
-        v-else
-        :processes="processes"
-        :ram-total="telemetry?.metrics.ramTotal ?? null"
-        :acting="acting"
-        :action-error="actionError"
-        @act="act"
-      />
+      <KeepAlive include="MonitorPage">
+        <MonitorPage
+          v-if="section === 'monitor'"
+          :sensors="sensors"
+          :metrics="telemetry?.metrics ?? null"
+        />
+        <ProcessesPage
+          v-else
+          :processes="processes"
+          :ram-total="telemetry?.metrics.ramTotal ?? null"
+          :acting="acting"
+          :action-error="actionError"
+          @act="act"
+        />
+      </KeepAlive>
     </main>
 
     <OptionsModal v-if="optionsOpen" v-model="optionsOpen" :sensors="sensors" />

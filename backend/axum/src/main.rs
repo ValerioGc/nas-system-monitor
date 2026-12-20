@@ -1,6 +1,6 @@
 use axum::{
     extract::State,
-    http::{StatusCode, Uri},
+    http::{HeaderMap, StatusCode, Uri},
     response::{IntoResponse, Response},
     routing::get,
     Json, Router,
@@ -77,8 +77,8 @@ fn resolve_ui_dir(
     }
 }
 
-async fn static_file(State(state): State<AppState>, uri: Uri) -> Response {
-    nas_app_core::serve_static(&state.ui_dir, uri.path()).await
+async fn static_file(State(state): State<AppState>, uri: Uri, headers: HeaderMap) -> Response {
+    nas_app_core::serve_static(&state.ui_dir, uri.path(), &headers).await
 }
 
 fn shutdown() -> impl std::future::Future<Output = ()> {

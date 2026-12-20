@@ -3,6 +3,7 @@
 pub mod gpu;
 mod policy;
 pub mod sensors;
+pub mod system;
 
 use serde::Serialize;
 use std::{
