@@ -1,7 +1,12 @@
-import { defineComponent } from 'vue';
+import { defineComponent, ref } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { usePerformance } from '@/composables/usePerformance';
+import {
+  PERFORMANCE,
+  usePerformance,
+  useSharedPerformance,
+  type Performance,
+} from '@/composables/usePerformance';
 import { messages, setLocale } from '@/i18n';
 import {
   clearHistory,
@@ -22,15 +27,16 @@ vi.mock('@/services/performance', () => ({
   setWatchdog: vi.fn(),
 }));
 
-function mounted() {
-  let api!: ReturnType<typeof usePerformance>;
+function mounted(use: () => Performance = () => usePerformance(), provided?: Performance) {
+  let api!: Performance;
   const wrapper = mount(
     defineComponent({
       setup() {
-        api = usePerformance();
+        api = use();
         return () => null;
       },
     }),
+    provided ? { global: { provide: { [PERFORMANCE]: provided } } } : {},
   );
   return { api, wrapper };
 }
@@ -65,6 +71,41 @@ it('reads the overview and the history of the machine, then again every minute i
   wrapper.unmount();
   document.dispatchEvent(new Event('visibilitychange'));
   expect(readPerformance).toHaveBeenCalledTimes(3);
+});
+
+it('reads only while it is active, and at once when it becomes active', async () => {
+  const active = ref(false);
+  const { wrapper } = mounted(() => usePerformance(() => active.value));
+  await vi.advanceTimersByTimeAsync(60000);
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(readPerformance).not.toHaveBeenCalled();
+
+  active.value = true;
+  await flushPromises();
+  expect(readPerformance).toHaveBeenCalledOnce();
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(readPerformance).toHaveBeenCalledTimes(2);
+
+  active.value = false;
+  await flushPromises();
+  await vi.advanceTimersByTimeAsync(120000);
+  expect(readPerformance).toHaveBeenCalledTimes(2);
+  wrapper.unmount();
+});
+
+it('takes the tracing the app provides, or reads one of its own without it', async () => {
+  const provided = { overview: ref(null) } as unknown as Performance;
+  const shared = mounted(useSharedPerformance, provided);
+  await flushPromises();
+  expect(shared.api).toBe(provided);
+  expect(readPerformance).not.toHaveBeenCalled();
+  shared.wrapper.unmount();
+
+  const own = mounted(useSharedPerformance);
+  await flushPromises();
+  expect(own.api).not.toBe(provided);
+  expect(readPerformance).toHaveBeenCalledOnce();
+  own.wrapper.unmount();
 });
 
 it('keeps the history of the unit chosen last when an earlier reading arrives after it', async () => {

@@ -87,11 +87,21 @@ it('draws only the widget in the widget page', async () => {
   wrapper.unmount();
 });
 
-it('opens the performance section and reads the tracing through the shell', async () => {
+it('reads the tracing through the shell only with its section or the options open', async () => {
   const wrapper = mount(App, { attachTo: document.body });
   await flushPromises();
+  expect(askNasShell).not.toHaveBeenCalledWith('performance');
+
   await wrapper.get('[data-testid="section_performance"]').trigger('click');
   await flushPromises();
   expect(wrapper.get('h1').text()).toBe('Prestazioni');
   expect(askNasShell).toHaveBeenCalledWith('performance');
+
+  await wrapper.get('[data-testid="section_monitor"]').trigger('click');
+  vi.mocked(askNasShell).mockClear();
+  await wrapper.get('[data-testid="options_open"]').trigger('click');
+  await flushPromises();
+  expect(askNasShell).toHaveBeenCalledWith('performance');
+  expect(document.querySelector('[data-testid="performance_settings"]')).not.toBeNull();
+  wrapper.unmount();
 });

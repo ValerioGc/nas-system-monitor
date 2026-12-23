@@ -16,10 +16,10 @@ src/
   components/sections/          # MonitorPage, ProcessesPage, PerformancePage
   components/monitor/           # SensorCard
   components/processes/         # ProcessTable, ProcessContextMenu, ProcessFilterPicker
-  components/performance/       # UnitTable, PerformanceChart, PerformanceSettings
+  components/performance/       # UnitTable, PerformanceChart, PerformanceOptions
   components/widget/            # MonitorWidget
   components/modals/            # OptionsModal
-  components/common/            # CommonModal (on NasModal)
+  components/common/            # CommonModal (on NasModal), CommonSegmented
   composables/useTelemetry.ts   # Periodic readings and actions on the processes
   composables/usePerformance.ts # The tracing of the launcher, its history and its switches
   composables/usePreferences.ts # Options saved by the backend, shared by app and widget
@@ -72,12 +72,16 @@ without USB devices, even when they declare `removable = 0`.
 
 ## Performance tracing
 
-The Performance section has no backend of its own. `usePerformance` asks the shell for the
-overview of the launcher (`performance`) once a minute while the page is in sight, since the
+The Performance section has no backend of its own. `App.vue` provides one `usePerformance` to the
+page and to the options, which asks the shell for the overview of the launcher (`performance`)
+once a minute while the section or the options are open and the page is in sight, since the
 tracing writes one reading a minute, and for the history of the chosen unit (`performance-unit`).
+With the tracing off the page shows only its switch and a notice, the collected data stays saved.
 The switches of the tracing and of the watchdog (`performance-service`, `performance-watchdog`)
-wait up to 40 seconds, because a root unit of the launcher acts on them. The settings are edited
-as a draft and saved whole with `performance-settings`. The bounds of the thresholds in
+wait up to 40 seconds, because a root unit of the launcher acts on them. The watchdog, the
+notifications and the thresholds are in the Performance part of the options, one tab for each
+group of alerts. They are edited as a draft, kept while the overview is read again with the same
+settings, and saved whole with `performance-settings`. The bounds of the thresholds in
 `utils/performance.ts` mirror those the launcher checks again. Memory is in bytes, the processor in
 hundredths of a percent of the whole machine, times in milliseconds. The contract of the routes is
 in `docs/development/API.md` of the launcher, section Performance tracing.

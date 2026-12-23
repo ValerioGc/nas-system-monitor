@@ -2,15 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import PerformancePage from '@/components/sections/PerformancePage.vue';
 import { setLocale } from '@/i18n';
-import {
-  clearHistory,
-  readHistory,
-  readPerformance,
-  savePerformanceSettings,
-  setTracing,
-  setWatchdog,
-} from '@/services/performance';
-import { history, overview, settings } from '@/tests/fixtures/performance';
+import { readHistory, readPerformance, setTracing } from '@/services/performance';
+import { history, overview } from '@/tests/fixtures/performance';
 
 vi.mock('@/services/performance', () => ({
   clearHistory: vi.fn(),
@@ -82,7 +75,7 @@ it('shows the history of the chosen unit and period and goes back to the machine
   expect(readHistory).toHaveBeenLastCalledWith('machine', 'month');
 });
 
-it('turns the tracing on and says what it waits for', async () => {
+it('hides the collected data while the tracing is off and shows it once turned on', async () => {
   vi.mocked(readPerformance).mockResolvedValue(
     overview({
       service: { enabled: false, running: false },
@@ -93,19 +86,23 @@ it('turns the tracing on and says what it waits for', async () => {
   );
   vi.mocked(setTracing).mockResolvedValueOnce({ enabled: true, running: true });
   const wrapper = await mounted();
-  expect(wrapper.get('[data-testid="performance_state"]').text()).toBe(
-    'Tracciamento spento. I dati raccolti in precedenza restano consultabili.',
+  const state = wrapper.get('[data-testid="performance_state"]');
+  expect(state.get('h2').text()).toBe('Tracciamento disattivato');
+  expect(state.get('p').text()).toBe(
+    'Riepiloghi, storico e avvisi sono disponibili con il tracciamento attivo. I dati già raccolti restano salvati.',
   );
-  expect(wrapper.text()).toContain('Nessun avviso registrato');
-  expect(wrapper.text()).toContain('Nessuna operazione registrata');
-  expect(wrapper.find('[data-testid="performance_summary"]').exists()).toBe(false);
+  expect(wrapper.find('[data-testid="performance_history_title"]').exists()).toBe(false);
+  expect(wrapper.text()).not.toContain('Nessun avviso registrato');
 
   await wrapper.get('[data-testid="performance_tracing"]').setValue(true);
   await flushPromises();
   expect(setTracing).toHaveBeenCalledWith(true);
-  expect(wrapper.get('[data-testid="performance_state"]').text()).toBe(
+  expect(wrapper.find('[data-testid="performance_state"]').exists()).toBe(false);
+  expect(wrapper.get('[data-testid="performance_starting"]').text()).toBe(
     'Tracciamento attivo. I primi valori arrivano entro un minuto.',
   );
+  expect(wrapper.text()).toContain('Nessun avviso registrato');
+  expect(wrapper.text()).toContain('Nessuna operazione registrata');
 });
 
 it('says when the machine cannot trace and lets a failed reading be retried', async () => {
@@ -114,33 +111,11 @@ it('says when the machine cannot trace and lets a failed reading be retried', as
     .mockRejectedValueOnce(new Error('Launcher unavailable'))
     .mockResolvedValue(overview());
   const wrapper = await mounted();
-  expect(wrapper.get('[data-testid="performance_state"]').text()).toBe(
-    'Tracciamento disponibile solo su un NAS installato.',
+  expect(wrapper.get('[data-testid="performance_state"]').text()).toContain(
+    'Il tracciamento richiede un NAS installato.',
   );
+  expect(wrapper.find('[data-testid="performance_summary"]').exists()).toBe(false);
   expect(wrapper.get('[data-testid="performance_tracing"]').attributes('disabled')).toBeDefined();
-});
-
-it('opens the settings, saves them, toggles the watchdog and clears the history', async () => {
-  vi.mocked(savePerformanceSettings).mockResolvedValueOnce(settings());
-  vi.mocked(setWatchdog).mockResolvedValueOnce({ enabled: true, applied: false });
-  vi.mocked(clearHistory).mockResolvedValueOnce(null);
-  const wrapper = await mounted();
-
-  await wrapper.get('[data-testid="performance_settings_open"]').trigger('click');
-  await wrapper.get('[data-testid="performance_save"]').trigger('click');
-  await flushPromises();
-  expect(savePerformanceSettings).toHaveBeenCalledWith(settings());
-  expect(wrapper.get('[data-testid="performance_saved"]').text()).toBe('Impostazioni salvate');
-
-  await wrapper.get('[data-testid="performance_watchdog"]').setValue(true);
-  await flushPromises();
-  expect(setWatchdog).toHaveBeenCalledWith(true);
-  expect(wrapper.find('[data-testid="performance_watchdog_pending"]').exists()).toBe(true);
-
-  await wrapper.get('[data-testid="performance_clear"]').trigger('click');
-  await wrapper.get('[data-testid="performance_clear_confirm"]').trigger('click');
-  await flushPromises();
-  expect(clearHistory).toHaveBeenCalledOnce();
 });
 
 it('shows a refused reading with a retry', async () => {
@@ -151,7 +126,7 @@ it('shows a refused reading with a retry', async () => {
   expect(wrapper.get('[data-testid="performance_error"]').text()).toContain(
     'Il launcher non risponde.',
   );
-  expect(wrapper.get('[data-testid="performance_settings_open"]').attributes('disabled')).toBe('');
+  expect(wrapper.find('[data-testid="performance_state"]').exists()).toBe(false);
 
   await wrapper.get('[data-testid="performance_error"] button').trigger('click');
   await flushPromises();

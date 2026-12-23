@@ -21,10 +21,11 @@ processes run on it, and draws the process widget of the launcher.
   and the swap; a table of the NAS services (launcher, gateway, encryption engine, applications,
   Samba, antivirus, Syncthing) with memory without the file cache, peaks, processor, restarts and
   response time; the history of the machine or of one service by minute over 24 hours and by hour
-  over 30 days; the alerts with the processes that used the most; the recent operations. Its
-  settings turn the watchdog of launcher and gateway on or off, choose which anomalies become a
-  notification, set the thresholds and leave applications out of the alerts. Without the tracing
-  the settings of the alerts stay disabled.
+  over 30 days; the alerts with the processes that used the most; the recent operations. With the
+  tracing off the page shows only its switch and a notice. Its settings, in the Performance part
+  of the app settings, turn the watchdog of launcher and gateway on or off, choose which anomalies
+  become a notification, set the thresholds in one tab for each group and leave applications out
+  of the alerts. Without the tracing the settings of the alerts stay disabled.
 - **Widget**: the launcher shows it in the process drawer only with the app installed. It has the
   chosen sensors in a part that shrinks, to leave room for the processes, and the list chosen in
   the options, with the same menu as the app. By default it leaves out the idle processes, as the

@@ -270,7 +270,7 @@ test('disk temperatures that no sensor gives are read on opening and on request,
         'notify',
         {
           title: 'Dischi in standby',
-          message: 'sdb (ST4000). I dischi in standby non vengono svegliati per la lettura.',
+          message: 'Lettura non eseguita su sdb (ST4000) per evitarne il risveglio.',
           tone: 'info',
         },
       ],
@@ -472,28 +472,33 @@ test('only the content scrolls and the sidebar remains fully inside its column',
   );
 });
 
-test('the performance section turns the tracing on and keeps the alert settings behind it', async ({
+test('the performance section shows its data only with the tracing on and keeps its settings in the options', async ({
   page,
 }) => {
   const app = await openInShell(page);
   await app.getByTestId('section_performance').click();
 
   await expect(app.getByRole('heading', { level: 1, name: 'Prestazioni' })).toBeVisible();
-  await expect(app.getByTestId('performance_summary_memory')).toHaveText('3.0 GB / 8.0 GB');
-  await expect(app.getByTestId('unit_nas-file-manager')).toContainText('300 MB');
-  await expect(app.getByTestId('performance_state')).toContainText('Tracciamento spento');
+  await expect(app.getByTestId('performance_state')).toContainText('Tracciamento disattivato');
+  await expect(app.getByTestId('performance_summary')).toHaveCount(0);
 
-  await app.getByTestId('performance_settings_open').click();
+  await app.getByTestId('options_open').click();
   await expect(app.getByTestId('performance_notify')).toBeDisabled();
   await expect(app.getByTestId('performance_save')).toBeDisabled();
   await app.getByRole('button', { name: 'Chiudi' }).click();
 
   await app.getByTestId('performance_tracing_switch').click();
   await expect(app.getByTestId('performance_state')).toHaveCount(0);
+  await expect(app.getByTestId('performance_summary_memory')).toHaveText('3.0 GB / 8.0 GB');
+  await expect(app.getByTestId('unit_nas-file-manager')).toContainText('300 MB');
   expect(await asked(page)).toContainEqual(['performance-service', { enabled: true }]);
 
-  await app.getByTestId('performance_settings_open').click();
+  await app.getByTestId('options_open').click();
   await expect(app.getByTestId('performance_notify')).toBeEnabled();
+  await app.getByTestId('performance_tab_cpu').click();
+  await expect(app.getByTestId('performance_threshold_machineCpuPercent')).toBeVisible();
+  await expect(app.getByTestId('performance_threshold_growthHours')).toHaveCount(0);
+  await app.getByTestId('performance_tab_apps').click();
   await app.getByTestId('performance_exclude_nas-file-manager_switch').click();
   await app.getByTestId('performance_save').click();
   await expect(app.getByTestId('performance_saved')).toBeVisible();

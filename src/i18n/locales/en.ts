@@ -5,12 +5,13 @@ export const en: typeof it = {
   sectionsLabel: 'Sections',
   sections: { monitor: 'Monitor', processes: 'Processes', performance: 'Performance' },
   options: 'Settings',
+  optionsGeneral: 'Monitor and widget',
   loading: 'Loading',
   retry: 'Retry',
   increase: 'Increase',
   decrease: 'Decrease',
   close: 'Close',
-  launcherUnavailable: 'The launcher does not answer. Retry shortly.',
+  launcherUnavailable: 'The launcher does not answer.',
   processesUnavailable: 'The processes of the NAS are not available.',
   performanceUnavailable: 'The performance tracing is not available.',
 
@@ -61,10 +62,10 @@ export const en: typeof it = {
     standby: 'Disks in standby',
   },
   diskNoticeDetails: {
-    missing: 'The disk does not report its temperature through S.M.A.R.T.',
-    standby: 'Disks in standby are not woken up for the reading.',
-    disk: 'No answer to the S.M.A.R.T. request. The reading can be repeated later.',
-    launcher: 'The launcher did not answer. The reading can be repeated in a few moments.',
+    missing: (disks: string) => `No temperature reported by ${disks}.`,
+    standby: (disks: string) => `Reading skipped on ${disks} to avoid a wake-up.`,
+    disk: (disks: string) => `No answer to the S.M.A.R.T. reading from ${disks}.`,
+    launcher: (disks: string) => `The launcher did not complete the reading of ${disks}.`,
   },
   addToWidget: 'Show in the widget',
   removeFromWidget: 'Remove from the widget',
@@ -119,14 +120,16 @@ export const en: typeof it = {
 
   performance: {
     intro:
-      'Memory, processor and times of the NAS services, with the history of the last 24 hours and the last 30 days.',
+      'Memory and processor use of the NAS services, with history, alerts and recent operations.',
     tracing: 'Performance tracing',
-    tracingHint:
-      'A light service that reads memory and processor every 10 seconds. When off it uses no resources.',
-    unavailable: 'Tracing available only on an installed NAS.',
-    off: 'Tracing off. The data collected before remains available.',
+    tracingHint: 'Reads memory and processor every 10 seconds. When off it uses no resources.',
+    unavailableTitle: 'Tracing unavailable',
+    unavailable: 'Tracing requires an installed NAS.',
+    offTitle: 'Tracing off',
+    off: 'Summaries, history and alerts are available while the tracing is on. The data already collected stays saved.',
     starting: 'Tracing on. The first values arrive within a minute.',
-    settings: 'Performance settings',
+    settings: 'Performance',
+    appsTab: 'Applications',
     summary: {
       memory: 'Memory in use',
       peakDay: '24 hour peak',
@@ -192,19 +195,23 @@ export const en: typeof it = {
     } as Record<string, string>,
     watchdog: 'Automatic restart of launcher and gateway',
     watchdogHint:
-      'systemd restarts launcher and gateway when they stop answering for 2 minutes. The change applies from the next start of the services.',
-    watchdogPending: 'Waiting for the next start of the services.',
-    watchdogOff:
-      'Turned off from a console or SSH with sudo systemctl start nas-os-performance@watchdog-off.service',
+      'Launcher and gateway are restarted when they do not answer for 2 minutes. Turning it off from a console or SSH is described in the user manual.',
+    watchdogPending: 'Active from the next start of the services.',
     notify: 'Notifications of anomalies',
     notifyHint: 'Available only while the tracing is on.',
+    groupNotify: {
+      memory: 'Memory notifications',
+      cpu: 'Processor notifications',
+      requests: 'Request notifications',
+      operations: 'Operation notifications',
+    },
     groups: {
       memory: 'Memory',
       cpu: 'Processor',
       requests: 'Requests',
       operations: 'Operations',
     },
-    thresholdsTitle: 'Thresholds',
+    thresholdsTitle: 'Thresholds by category',
     thresholds: {
       growthHours: 'Hours of memory growth',
       growthPercent: 'Least memory growth',

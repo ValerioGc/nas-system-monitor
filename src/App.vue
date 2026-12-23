@@ -1,7 +1,8 @@
 <script setup lang="ts">
 
-import { ref } from 'vue';
+import { provide, ref } from 'vue';
 import { useNasLauncherContext } from '@/composables/useNasLauncherContext';
+import { PERFORMANCE, usePerformance } from '@/composables/usePerformance';
 import { useTelemetry } from '@/composables/useTelemetry';
 import type { Section } from '@/types';
 
@@ -16,6 +17,11 @@ const { t } = useNasLauncherContext();
 const section = ref<Section>('monitor');
 const optionsOpen = ref(false);
 const { telemetry, sensors, processes, error, actionError, acting, load, act } = useTelemetry();
+
+provide(
+  PERFORMANCE,
+  usePerformance(() => section.value === 'performance' || optionsOpen.value),
+);
 
 </script>
 

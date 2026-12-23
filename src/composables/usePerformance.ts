@@ -1,4 +1,4 @@
-import { onMounted, onUnmounted, ref } from 'vue';
+import { inject, onUnmounted, ref, watch, type InjectionKey } from 'vue';
 import { useI18n } from '@/i18n';
 import {
   clearHistory,
@@ -16,7 +16,10 @@ const REFRESH_MS = 60000;
 
 export type PerformanceAction = 'tracing' | 'watchdog' | 'settings' | 'clear';
 
-export function usePerformance() {
+/**
+ * The tracing of the launcher, read once a minute while `active` holds and the page is in sight.
+ */
+export function usePerformance(active: () => boolean = () => true) {
   const { t } = useI18n();
   const overview = ref<PerformanceOverview | null>(null);
   const error = ref('');
@@ -108,18 +111,30 @@ export function usePerformance() {
   }
 
   function refresh() {
-    if (!document.hidden) {
+    if (!document.hidden && active()) {
       void load();
     }
   }
 
-  onMounted(() => {
-    void load();
-    timer = window.setInterval(refresh, REFRESH_MS);
-    document.addEventListener('visibilitychange', refresh);
-  });
-  onUnmounted(() => {
+  function stop() {
     window.clearInterval(timer);
+    timer = undefined;
+  }
+
+  watch(
+    active,
+    (on) => {
+      stop();
+      if (on) {
+        void load();
+        timer = window.setInterval(refresh, REFRESH_MS);
+      }
+    },
+    { immediate: true },
+  );
+  document.addEventListener('visibilitychange', refresh);
+  onUnmounted(() => {
+    stop();
     document.removeEventListener('visibilitychange', refresh);
   });
 
@@ -137,4 +152,13 @@ export function usePerformance() {
     saveSettings,
     clear,
   };
+}
+
+export type Performance = ReturnType<typeof usePerformance>;
+
+export const PERFORMANCE: InjectionKey<Performance> = Symbol('performance');
+
+/** The tracing the app shares between its page and its options, or one of its own without it. */
+export function useSharedPerformance() {
+  return inject(PERFORMANCE, () => usePerformance(), true);
 }

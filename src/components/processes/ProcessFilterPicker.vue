@@ -1,7 +1,10 @@
 <script setup lang="ts">
 
+import { computed } from 'vue';
 import { useI18n } from '@/i18n';
 import type { ProcessFilter } from '@/types';
+
+import CommonSegmented from '@/components/common/CommonSegmented.vue';
 
 interface Props {
   label: string;
@@ -16,52 +19,10 @@ const FILTERS: ProcessFilter[] = ['all', 'user', 'nas', 'system'];
 
 const { t } = useI18n();
 
+const options = computed(() => FILTERS.map((value) => ({ value, label: t.value.filters[value] })));
+
 </script>
 
 <template>
-  <fieldset class="segmented" :aria-label="label">
-    <button
-      v-for="option in FILTERS"
-      :key="option"
-      type="button"
-      :aria-pressed="filter === option"
-      :data-testid="`${testid}_${option}`"
-      @click="filter = option"
-    >
-      {{ t.filters[option] }}
-    </button>
-  </fieldset>
+  <CommonSegmented v-model="filter" :options="options" :label="label" :testid="testid" />
 </template>
-
-<style scoped lang="scss">
-
-.segmented {
-  display: inline-flex;
-  width: fit-content;
-  max-width: 100%;
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--nas-border);
-  border-radius: 9px;
-  overflow: hidden;
-
-  button {
-    padding: 7px 14px;
-    border: 0;
-    background: var(--nas-surface);
-    color: var(--nas-foreground);
-    font-size: 13px;
-
-    & + button {
-      border-left: 1px solid var(--nas-border);
-    }
-
-    &[aria-pressed='true'] {
-      background: var(--accent);
-      color: #ffffff;
-    }
-  }
-}
-
-</style>

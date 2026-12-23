@@ -3,12 +3,13 @@ export const it = {
   sectionsLabel: 'Sezioni',
   sections: { monitor: 'Monitor', processes: 'Processi', performance: 'Prestazioni' },
   options: 'Impostazioni',
+  optionsGeneral: 'Monitor e widget',
   loading: 'Caricamento in corso',
   retry: 'Riprova',
   increase: 'Aumenta',
   decrease: 'Diminuisci',
   close: 'Chiudi',
-  launcherUnavailable: 'Il launcher non risponde. Riprovare fra poco.',
+  launcherUnavailable: 'Il launcher non risponde.',
   processesUnavailable: 'I processi del NAS non sono disponibili.',
   performanceUnavailable: 'Il tracciamento delle prestazioni non è disponibile.',
 
@@ -65,10 +66,10 @@ export const it = {
     standby: 'Dischi in standby',
   },
   diskNoticeDetails: {
-    missing: 'Il disco non comunica la temperatura tramite S.M.A.R.T.',
-    standby: 'I dischi in standby non vengono svegliati per la lettura.',
-    disk: 'Nessuna risposta alla richiesta S.M.A.R.T. La lettura può essere ripetuta più tardi.',
-    launcher: 'Il launcher non ha risposto. La lettura può essere ripetuta tra qualche istante.',
+    missing: (disks: string) => `Temperatura non comunicata da ${disks}.`,
+    standby: (disks: string) => `Lettura non eseguita su ${disks} per evitarne il risveglio.`,
+    disk: (disks: string) => `Nessuna risposta alla lettura S.M.A.R.T. da ${disks}.`,
+    launcher: (disks: string) => `Il launcher non ha completato la lettura di ${disks}.`,
   },
   addToWidget: 'Mostra nel widget',
   removeFromWidget: 'Togli dal widget',
@@ -127,14 +128,16 @@ export const it = {
 
   performance: {
     intro:
-      'Memoria, processore e tempi dei servizi del NAS, con lo storico delle ultime 24 ore e degli ultimi 30 giorni.',
+      'Uso di memoria e processore dei servizi del NAS, con storico, avvisi e operazioni recenti.',
     tracing: 'Tracciamento delle prestazioni',
-    tracingHint:
-      'Servizio leggero che legge memoria e processore ogni 10 secondi. Spento non consuma risorse.',
-    unavailable: 'Tracciamento disponibile solo su un NAS installato.',
-    off: 'Tracciamento spento. I dati raccolti in precedenza restano consultabili.',
+    tracingHint: 'Rileva memoria e processore ogni 10 secondi. Disattivato non consuma risorse.',
+    unavailableTitle: 'Tracciamento non disponibile',
+    unavailable: 'Il tracciamento richiede un NAS installato.',
+    offTitle: 'Tracciamento disattivato',
+    off: 'Riepiloghi, storico e avvisi sono disponibili con il tracciamento attivo. I dati già raccolti restano salvati.',
     starting: 'Tracciamento attivo. I primi valori arrivano entro un minuto.',
-    settings: 'Impostazioni prestazioni',
+    settings: 'Prestazioni',
+    appsTab: 'Applicazioni',
     summary: {
       memory: 'Memoria in uso',
       peakDay: 'Picco 24 ore',
@@ -200,19 +203,23 @@ export const it = {
     } as Record<string, string>,
     watchdog: 'Riavvio automatico di launcher e gateway',
     watchdogHint:
-      'systemd riavvia launcher e gateway se smettono di rispondere per 2 minuti. La modifica vale dal prossimo avvio dei servizi.',
-    watchdogPending: 'In attesa del prossimo avvio dei servizi.',
-    watchdogOff:
-      'Disattivazione da console o SSH con sudo systemctl start nas-os-performance@watchdog-off.service',
+      'Launcher e gateway vengono riavviati quando non rispondono per 2 minuti. La disattivazione da console o SSH è descritta nel manuale utente.',
+    watchdogPending: 'Attivo dal prossimo avvio dei servizi.',
     notify: 'Notifiche delle anomalie',
     notifyHint: 'Disponibili solo con il tracciamento attivo.',
+    groupNotify: {
+      memory: 'Notifiche sulla memoria',
+      cpu: 'Notifiche sul processore',
+      requests: 'Notifiche sulle richieste',
+      operations: 'Notifiche sulle operazioni',
+    },
     groups: {
       memory: 'Memoria',
       cpu: 'Processore',
       requests: 'Richieste',
       operations: 'Operazioni',
     },
-    thresholdsTitle: 'Soglie',
+    thresholdsTitle: 'Soglie per categoria',
     thresholds: {
       growthHours: 'Ore di crescita della memoria',
       growthPercent: 'Crescita minima della memoria',

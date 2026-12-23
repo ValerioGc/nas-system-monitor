@@ -128,7 +128,7 @@ it('reads on opening the disks that no sensor warms, one at a time, and reports 
   expect(wrapper.get('[data-testid="sensor_disk-sda-smart"]').text()).toContain('38 °C');
   expect(notifyNasShell).toHaveBeenCalledExactlyOnceWith(
     'Temperatura dei dischi non letta',
-    'sdc (HDD). Il launcher non ha risposto. La lettura può essere ripetuta tra qualche istante.',
+    'Il launcher non ha completato la lettura di sdc (HDD).',
     'error',
   );
 
@@ -165,22 +165,22 @@ it('reads again on request, and notifies why a disk gave no degrees', async () =
   expect(notifyNasShell).toHaveBeenCalledTimes(4);
   expect(notifyNasShell).toHaveBeenCalledWith(
     'Dischi in standby',
-    'sdb (HDD). I dischi in standby non vengono svegliati per la lettura.',
+    'Lettura non eseguita su sdb (HDD) per evitarne il risveglio.',
     'info',
   );
   expect(notifyNasShell).toHaveBeenCalledWith(
     'Temperatura dei dischi non disponibile',
-    'sdc (HDD). Il disco non comunica la temperatura tramite S.M.A.R.T.',
+    'Temperatura non comunicata da sdc (HDD).',
     'warning',
   );
   expect(notifyNasShell).toHaveBeenCalledWith(
     'Temperatura dei dischi non letta',
-    'sdd (HDD), sde (HDD). Nessuna risposta alla richiesta S.M.A.R.T. La lettura può essere ripetuta più tardi.',
+    'Nessuna risposta alla lettura S.M.A.R.T. da sdd (HDD), sde (HDD).',
     'error',
   );
   expect(notifyNasShell).toHaveBeenCalledWith(
     'Temperatura dei dischi non letta',
-    'sdf (HDD). Il launcher non ha risposto. La lettura può essere ripetuta tra qualche istante.',
+    'Il launcher non ha completato la lettura di sdf (HDD).',
     'error',
   );
 });

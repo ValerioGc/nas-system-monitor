@@ -71,7 +71,7 @@ const NOTICE_TONES: Record<Exclude<DiskReading['state'], 'temperature'>, Notific
 function notifyUnread(disks: { name: string; device: string }[], automatic: boolean) {
   const notices = new Map<
     string,
-    { tone: NotificationTone; title: string; detail: string; devices: string[] }
+    { tone: NotificationTone; title: string; detail: (disks: string) => string; devices: string[] }
   >();
   for (const { name, device } of disks) {
     const found = readings.value[name];
@@ -89,7 +89,7 @@ function notifyUnread(disks: { name: string; device: string }[], automatic: bool
     notices.set(key, notice);
   }
   for (const { tone, title, detail, devices } of notices.values()) {
-    notifyNasShell(title, `${devices.join(', ')}. ${detail}`, tone);
+    notifyNasShell(title, detail(devices.join(', ')), tone);
   }
 }
 

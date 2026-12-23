@@ -7,6 +7,7 @@ import type { ProcessFilter, ProcessMemoryUnit, Sensor } from '@/types';
 import { NasIcon, NasNumberStepper, NasSwitch } from '@valeriogc/nas-base-app';
 
 import CommonModal from '@/components/common/CommonModal.vue';
+import PerformanceOptions from '@/components/performance/PerformanceOptions.vue';
 import ProcessFilterPicker from '@/components/processes/ProcessFilterPicker.vue';
 
 import chevronIcon from '@/assets/icons/chevron.svg?url';
@@ -19,6 +20,7 @@ interface Props {
 const props = defineProps<Props>();
 const refreshInputId = useId();
 const memoryInputId = useId();
+const generalId = useId();
 
 const open = defineModel<boolean>({ required: true });
 
@@ -59,7 +61,9 @@ const chosen = computed(() =>
 
 <template>
   <CommonModal v-model="open" :title="t.options">
-    <div class="options" data-testid="options">
+    <section class="options" :aria-labelledby="generalId" data-testid="options">
+      <h3 :id="generalId">{{ t.optionsGeneral }}</h3>
+
       <div class="field option option_inline">
         <label :for="memoryInputId">{{ t.processMemoryUnitLabel }}</label>
         <select :id="memoryInputId" v-model="processMemoryUnit" data-testid="options_ram_unit">
@@ -140,7 +144,9 @@ const chosen = computed(() =>
         </ul>
         <p v-else class="muted">{{ t.noWidgetSensors }}</p>
       </div>
-    </div>
+    </section>
+
+    <PerformanceOptions class="options_section" />
   </CommonModal>
 </template>
 
@@ -149,6 +155,17 @@ const chosen = computed(() =>
 .options {
   display: grid;
   gap: 20px;
+
+  h3 {
+    margin: 0;
+    font-size: 15px;
+  }
+}
+
+.options_section {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--nas-border);
 }
 
 .option {
