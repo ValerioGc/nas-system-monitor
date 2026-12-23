@@ -19,4 +19,10 @@ socket. Only `process-action` with `{ id, started, action }`, `action` one of `t
 before its protected root helper acts. Its legacy `system-telemetry` bridge only forwards to
 the application's endpoint for compatibility. No monitoring code or samples remain in the launcher.
 
+The Performance section reads and changes the performance tracing of the launcher through the
+shell, with `performance`, `performance-unit` (`{ unit, range }`, `range` one of `day` and
+`month`), `performance-settings` (the whole settings document), `performance-service` and
+`performance-watchdog` (`{ enabled }`) and `performance-clear`. The launcher accepts them only from
+this application, checks every payload again and keeps data and settings in its own `trace.db`.
+
 The commands that check the repository are in [DEVELOPMENT.md](DEVELOPMENT.md).

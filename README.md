@@ -16,6 +16,15 @@ processes run on it, and draws the process widget of the launcher.
   system processes or all of them, and with a switch that hides the idle ones using nothing (CPU,
   GPU and RAM at zero). The right click (or the menu key) closes a process or restarts its service;
   an essential process can only be restarted.
+- **Performance**: the performance tracing of the launcher, off by default and turned on here. A
+  summary of the memory in use with its peak over 24 hours, 30 days and all time, the processor
+  and the swap; a table of the NAS services (launcher, gateway, encryption engine, applications,
+  Samba, antivirus, Syncthing) with memory without the file cache, peaks, processor, restarts and
+  response time; the history of the machine or of one service by minute over 24 hours and by hour
+  over 30 days; the alerts with the processes that used the most; the recent operations. Its
+  settings turn the watchdog of launcher and gateway on or off, choose which anomalies become a
+  notification, set the thresholds and leave applications out of the alerts. Without the tracing
+  the settings of the alerts stay disabled.
 - **Widget**: the launcher shows it in the process drawer only with the app installed. It has the
   chosen sensors in a part that shrinks, to leave room for the processes, and the list chosen in
   the options, with the same menu as the app. By default it leaves out the idle processes, as the
@@ -25,7 +34,8 @@ processes run on it, and draws the process widget of the launcher.
   sensors. The choices are kept by the backend of the app, in
   its database: they apply to app and widget together and to every browser that opens the NAS. The window keeps a fixed size and scrolls its content inside.
 
-The backend of the app reads processes and sensors from `/proc` and `/sys`, with read permissions
+The tracing is not the work of this app. The launcher keeps its data and settings, and the app
+reads and changes them through the shell. The backend of the app reads processes and sensors from `/proc` and `/sys`, with read permissions
 and without capabilities. App and widget use its `api/telemetry` endpoint on the Unix socket. The
 operations on processes go from the shell to the protected service of the launcher, which checks
 every request again before running it as root. Every repository stands on its own and produces an

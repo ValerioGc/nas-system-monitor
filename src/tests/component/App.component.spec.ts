@@ -86,3 +86,12 @@ it('draws only the widget in the widget page', async () => {
   expect(wrapper.find('[data-testid="monitor_widget"]').exists()).toBe(true);
   wrapper.unmount();
 });
+
+it('opens the performance section and reads the tracing through the shell', async () => {
+  const wrapper = mount(App, { attachTo: document.body });
+  await flushPromises();
+  await wrapper.get('[data-testid="section_performance"]').trigger('click');
+  await flushPromises();
+  expect(wrapper.get('h1').text()).toBe('Prestazioni');
+  expect(askNasShell).toHaveBeenCalledWith('performance');
+});

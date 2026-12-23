@@ -6,10 +6,11 @@ import { NasIcon } from '@valeriogc/nas-base-app';
 
 import monitor from '@/assets/icons/monitor.svg?url';
 import optionsIcon from '@/assets/icons/options.svg?url';
+import performance from '@/assets/icons/performance.svg?url';
 import processes from '@/assets/icons/processes.svg?url';
 
-const SECTIONS: Section[] = ['monitor', 'processes'];
-const ICONS: Record<Section, string> = { monitor, processes };
+const SECTIONS: Section[] = ['monitor', 'processes', 'performance'];
+const ICONS: Record<Section, string> = { monitor, processes, performance };
 
 const section = defineModel<Section>({ required: true });
 

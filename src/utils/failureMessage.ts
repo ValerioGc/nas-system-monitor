@@ -5,6 +5,7 @@ export function failureMessage(cause: unknown, t: Translations) {
   const known: Record<string, string> = {
     'Launcher unavailable': t.launcherUnavailable,
     'Processes unavailable': t.processesUnavailable,
+    'Performance tracing unavailable': t.performanceUnavailable,
   };
 
   return known[reason] ?? reason;

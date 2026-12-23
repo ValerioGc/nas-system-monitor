@@ -8,6 +8,7 @@ import type { Section } from '@/types';
 import AppSidebar from '@/components/layout/AppSidebar.vue';
 import OptionsModal from '@/components/modals/OptionsModal.vue';
 import MonitorPage from '@/components/sections/MonitorPage.vue';
+import PerformancePage from '@/components/sections/PerformancePage.vue';
 import ProcessesPage from '@/components/sections/ProcessesPage.vue';
 
 const { t } = useNasLauncherContext();
@@ -38,13 +39,14 @@ const { telemetry, sensors, processes, error, actionError, acting, load, act } =
           :metrics="telemetry?.metrics ?? null"
         />
         <ProcessesPage
-          v-else
+          v-else-if="section === 'processes'"
           :processes="processes"
           :ram-total="telemetry?.metrics.ramTotal ?? null"
           :acting="acting"
           :action-error="actionError"
           @act="act"
         />
+        <PerformancePage v-else />
       </KeepAlive>
     </main>
 

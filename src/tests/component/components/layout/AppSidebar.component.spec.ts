@@ -5,12 +5,13 @@ import { setLocale } from '@/i18n';
 
 beforeEach(() => setLocale('it'));
 
-it('lists the two sections, changes the current one and opens the options', async () => {
+it('lists the three sections, changes the current one and opens the options', async () => {
   const wrapper = mount(AppSidebar, { props: { modelValue: 'monitor' } });
 
   expect(wrapper.findAll('nav button').map((button) => button.text())).toEqual([
     'Monitor',
     'Processi',
+    'Prestazioni',
   ]);
   expect(wrapper.get('[data-testid="section_monitor"]').attributes('aria-current')).toBe('page');
   expect(wrapper.text()).not.toContain('Monitor sistema');

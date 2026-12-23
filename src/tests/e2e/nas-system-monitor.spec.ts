@@ -43,6 +43,34 @@ async function openInShell(
   }
   const sensor = (id, group, device, label, metric, value) => ({ id, group, device, label, metric, value });
   window.asked = [];
+  const MIB = 1048576;
+  const traced = (id, kind, name, memory, capacity) => ({
+    id, kind, name, memory, cpu: 250, capacity, peakDay: { value: memory, at: 1766480400000 },
+    peakMonth: { value: memory, at: 1766480400000 }, peakAll: { value: memory, at: 1766480400000 },
+    startedAt: 1766480400000, restarts: 0, cpuTimeMs: 4000, responseMs: 12, requests: null,
+    seenAt: 1766480400000,
+  });
+  const thresholds = {
+    slowRequestMs: 2000, slowShare: 5, requestMinutes: 5, growthHours: 6, growthPercent: 50,
+    growthMb: 64, availablePercent: 10, availableMinutes: 5, swapPercent: 50, unitCpuPercent: 80,
+    unitCpuMinutes: 10, machineCpuPercent: 90, machineCpuMinutes: 15, operationFactor: 3,
+    stalledMinutes: 30,
+  };
+  const defaults = { notify: true, memory: true, cpu: true, requests: true, operations: true, thresholds, excluded: [] };
+  const trace = {
+    available: true,
+    service: { enabled: false, running: false },
+    watchdog: { enabled: false, applied: false },
+    settings: defaults,
+    defaults,
+    units: [
+      traced('machine', 'machine', null, 3072 * MIB, 8192 * MIB),
+      traced('nas-file-manager', 'app', 'File', 300 * MIB, null),
+      traced('launcher', 'launcher', null, 40 * MIB, null),
+    ],
+    operations: [],
+    alerts: [],
+  };
   const answers = {
     telemetry: () => ({
       metrics: { cpu: 21, cores: 8, physicalCores: 4, temperature: 48, ram: 3, ramTotal: 8, swap: 0, swapTotal: 2, load: 0.8, uptime: 7200 },
@@ -61,6 +89,14 @@ async function openInShell(
     }),
     'smart-disk': (_, { device }) =>
       device === 'sdb' ? { standby: true } : { temperature: { current: 47 } },
+    performance: () => trace,
+    'performance-unit': () => [
+      { at: 1766480400000, memory: 104857600, memoryMax: 115343360, cpu: 100, cpuMax: 300 },
+      { at: 1766480460000, memory: 125829120, memoryMax: 136314880, cpu: 200, cpuMax: 400 },
+    ],
+    'performance-service': ({ enabled }) => (trace.service = { enabled, running: enabled }),
+    'performance-watchdog': ({ enabled }) => (trace.watchdog = { enabled, applied: false }),
+    'performance-settings': (settings) => (trace.settings = settings),
     'process-action': ({ id, action }) => {
       const found = state.processes.find((item) => item.id === id);
       if (action === 'terminate' && !found.canTerminate) throw new Error(found.name + ' keeps the NAS working: it can only be restarted');
@@ -292,7 +328,7 @@ test('process memory settings persist and the shared tables preserve available G
 }) => {
   const app = await openInShell(page);
   const sidebar = app.getByTestId('app_sidebar');
-  await expect(sidebar).toHaveText(/Monitor\s+Processi\s+Impostazioni/);
+  await expect(sidebar).toHaveText(/Monitor\s+Processi\s+Prestazioni\s+Impostazioni/);
   await expect(sidebar).not.toContainText('Sezioni');
   await expect(sidebar.locator('.brand')).toHaveCount(0);
   await app.getByTestId('section_processes').click();
@@ -434,4 +470,44 @@ test('only the content scrolls and the sidebar remains fully inside its column',
   expect(await sidebar.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
     true,
   );
+});
+
+test('the performance section turns the tracing on and keeps the alert settings behind it', async ({
+  page,
+}) => {
+  const app = await openInShell(page);
+  await app.getByTestId('section_performance').click();
+
+  await expect(app.getByRole('heading', { level: 1, name: 'Prestazioni' })).toBeVisible();
+  await expect(app.getByTestId('performance_summary_memory')).toHaveText('3.0 GB / 8.0 GB');
+  await expect(app.getByTestId('unit_nas-file-manager')).toContainText('300 MB');
+  await expect(app.getByTestId('performance_state')).toContainText('Tracciamento spento');
+
+  await app.getByTestId('performance_settings_open').click();
+  await expect(app.getByTestId('performance_notify')).toBeDisabled();
+  await expect(app.getByTestId('performance_save')).toBeDisabled();
+  await app.getByRole('button', { name: 'Chiudi' }).click();
+
+  await app.getByTestId('performance_tracing_switch').click();
+  await expect(app.getByTestId('performance_state')).toHaveCount(0);
+  expect(await asked(page)).toContainEqual(['performance-service', { enabled: true }]);
+
+  await app.getByTestId('performance_settings_open').click();
+  await expect(app.getByTestId('performance_notify')).toBeEnabled();
+  await app.getByTestId('performance_exclude_nas-file-manager_switch').click();
+  await app.getByTestId('performance_save').click();
+  await expect(app.getByTestId('performance_saved')).toBeVisible();
+  expect(await asked(page)).toContainEqual([
+    'performance-settings',
+    expect.objectContaining({ excluded: ['nas-file-manager'] }),
+  ]);
+
+  await app.getByTestId('performance_watchdog_switch').click();
+  await expect(app.getByTestId('performance_watchdog_pending')).toBeVisible();
+  await app.getByRole('button', { name: 'Chiudi' }).click();
+
+  await app.getByTestId('unit_show_nas-file-manager').click();
+  await expect(app.getByTestId('performance_history_title')).toHaveText('Storico di File');
+  await expect(app.getByTestId('chart_memory').locator('polyline')).toHaveCount(2);
+  await page.screenshot({ path: '/tmp/nas-monitor-performance.png', fullPage: true });
 });

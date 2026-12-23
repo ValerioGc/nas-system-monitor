@@ -13,18 +13,22 @@ src/
   App.vue                       # Sidebar, chosen section and options
   WidgetApp.vue                 # The page of the widget (`?view=widget`), chosen in main.ts
   components/layout/            # AppSidebar
-  components/sections/          # MonitorPage, ProcessesPage
+  components/sections/          # MonitorPage, ProcessesPage, PerformancePage
   components/monitor/           # SensorCard
   components/processes/         # ProcessTable, ProcessContextMenu, ProcessFilterPicker
+  components/performance/       # UnitTable, PerformanceChart, PerformanceSettings
   components/widget/            # MonitorWidget
   components/modals/            # OptionsModal
   components/common/            # CommonModal (on NasModal)
   composables/useTelemetry.ts   # Periodic readings and actions on the processes
+  composables/usePerformance.ts # The tracing of the launcher, its history and its switches
   composables/usePreferences.ts # Options saved by the backend, shared by app and widget
   composables/useNasLauncherContext.ts # The context of the library with the catalogue of the app
   services/nasShell.ts          # The conversation with the shell (askNasShell) on the bridge of the library
   services/monitor.ts           # The requests about the machine
+  services/performance.ts       # The requests about the performance tracing, through the shell
   utils/sensors.ts              # Units, thresholds and filters
+  utils/performance.ts          # Formats, threshold bounds and chart lines of the tracing
   types.ts
 ```
 
@@ -65,6 +69,18 @@ contract; `metrics.physicalCores` gives the physical cores from the CPU topology
 If the field is missing or `null` (topology unavailable), the card of the cores shows `-`. The
 backend of the app filters the disk sensors before sending them: only native SATA and NVMe,
 without USB devices, even when they declare `removable = 0`.
+
+## Performance tracing
+
+The Performance section has no backend of its own. `usePerformance` asks the shell for the
+overview of the launcher (`performance`) once a minute while the page is in sight, since the
+tracing writes one reading a minute, and for the history of the chosen unit (`performance-unit`).
+The switches of the tracing and of the watchdog (`performance-service`, `performance-watchdog`)
+wait up to 40 seconds, because a root unit of the launcher acts on them. The settings are edited
+as a draft and saved whole with `performance-settings`. The bounds of the thresholds in
+`utils/performance.ts` mirror those the launcher checks again. Memory is in bytes, the processor in
+hundredths of a percent of the whole machine, times in milliseconds. The contract of the routes is
+in `docs/development/API.md` of the launcher, section Performance tracing.
 
 ## Boundaries with the launcher
 

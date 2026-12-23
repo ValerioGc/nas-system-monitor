@@ -1,7 +1,14 @@
 import { toRaw } from 'vue';
 import { createNasShell, type NotificationTone } from '@valeriogc/nas-base-app';
 
-type ShellRequest = 'process-action';
+type ShellRequest =
+  | 'process-action'
+  | 'performance'
+  | 'performance-unit'
+  | 'performance-settings'
+  | 'performance-service'
+  | 'performance-watchdog'
+  | 'performance-clear';
 
 const TIMEOUT_MS = 10000;
 

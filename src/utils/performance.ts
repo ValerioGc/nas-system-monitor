@@ -1,0 +1,152 @@
+import type { Translations } from '@/i18n';
+import type { AlertGroup, AlertKind, HistoryPoint, Thresholds, TracedUnit } from '@/types';
+
+const MIB = 1024 * 1024;
+const GIB = 1024 * MIB;
+
+/** A size in bytes, in MB up to a gigabyte and in GB with one decimal above. */
+export function formatMemory(bytes: number) {
+  return bytes >= GIB ? `${(bytes / GIB).toFixed(1)} GB` : `${Math.round(bytes / MIB)} MB`;
+}
+
+/** A processor share in hundredths of a percent of the whole machine. */
+export function formatCpu(hundredths: number) {
+  return `${Math.round(hundredths / 10) / 10}%`;
+}
+
+/** A time in milliseconds, in the largest unit that keeps it readable. */
+export function formatDuration(ms: number) {
+  if (ms < 1000) {
+    return `${ms} ms`;
+  }
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 60) {
+    return `${seconds} s`;
+  }
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) {
+    return `${minutes} min`;
+  }
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+/** The value of an alert in the unit its kind is measured in. */
+export function formatAlertValue(kind: AlertKind, value: number) {
+  switch (kind) {
+    case 'memoryGrowth':
+      return formatMemory(value);
+    case 'outOfMemory':
+      return String(value);
+    case 'operationSlow':
+    case 'operationStalled':
+      return formatDuration(value);
+    case 'unresponsive':
+      return `${value} min`;
+    default:
+      return `${value}%`;
+  }
+}
+
+export type ThresholdUnit = 'ms' | 'percent' | 'minutes' | 'hours' | 'mb' | 'times';
+
+export interface ThresholdField {
+  key: keyof Thresholds;
+  group: AlertGroup;
+  unit: ThresholdUnit;
+  min: number;
+  max: number;
+}
+
+/** The thresholds the launcher accepts, by group, with the bounds it checks again. */
+export const THRESHOLD_FIELDS: readonly ThresholdField[] = [
+  { key: 'growthHours', group: 'memory', unit: 'hours', min: 1, max: 24 },
+  { key: 'growthPercent', group: 'memory', unit: 'percent', min: 5, max: 1000 },
+  { key: 'growthMb', group: 'memory', unit: 'mb', min: 1, max: 65536 },
+  { key: 'availablePercent', group: 'memory', unit: 'percent', min: 1, max: 50 },
+  { key: 'availableMinutes', group: 'memory', unit: 'minutes', min: 1, max: 60 },
+  { key: 'swapPercent', group: 'memory', unit: 'percent', min: 1, max: 100 },
+  { key: 'unitCpuPercent', group: 'cpu', unit: 'percent', min: 5, max: 100 },
+  { key: 'unitCpuMinutes', group: 'cpu', unit: 'minutes', min: 1, max: 120 },
+  { key: 'machineCpuPercent', group: 'cpu', unit: 'percent', min: 5, max: 100 },
+  { key: 'machineCpuMinutes', group: 'cpu', unit: 'minutes', min: 1, max: 120 },
+  { key: 'slowRequestMs', group: 'requests', unit: 'ms', min: 100, max: 60000 },
+  { key: 'slowShare', group: 'requests', unit: 'percent', min: 1, max: 100 },
+  { key: 'requestMinutes', group: 'requests', unit: 'minutes', min: 1, max: 60 },
+  { key: 'operationFactor', group: 'operations', unit: 'times', min: 2, max: 20 },
+  { key: 'stalledMinutes', group: 'operations', unit: 'minutes', min: 5, max: 1440 },
+];
+
+export const ALERT_GROUPS: readonly AlertGroup[] = ['memory', 'cpu', 'requests', 'operations'];
+
+/** The units that stand for the whole machine, shown in the summary and not in the table. */
+const MACHINE_KINDS = new Set<TracedUnit['kind']>(['machine', 'swap']);
+
+export function machineUnits(units: TracedUnit[]) {
+  return {
+    machine: units.find((unit) => unit.kind === 'machine') ?? null,
+    swap: units.find((unit) => unit.kind === 'swap') ?? null,
+    others: units.filter((unit) => !MACHINE_KINDS.has(unit.kind)),
+  };
+}
+
+export type ChartMetric = 'memory' | 'cpu';
+
+export interface ChartLines {
+  average: string;
+  highest: string;
+  top: number;
+}
+
+/**
+ * The two lines of a chart in a box of `width` by `height`, the average and the highest reading
+ * of each point, scaled to the highest value or to `least` when everything stays below it.
+ */
+export function chartLines(
+  points: HistoryPoint[],
+  metric: ChartMetric,
+  width: number,
+  height: number,
+  least: number,
+): ChartLines {
+  const highestOf = (point: HistoryPoint) => (metric === 'memory' ? point.memoryMax : point.cpuMax);
+  const averageOf = (point: HistoryPoint) => (metric === 'memory' ? point.memory : point.cpu);
+  const top = Math.max(least, ...points.map(highestOf));
+  const first = points[0]?.at ?? 0;
+  const span = Math.max(1, (points.at(-1)?.at ?? 0) - first);
+  const line = (read: (point: HistoryPoint) => number) =>
+    points
+      .map((point) => {
+        const x = points.length === 1 ? width : ((point.at - first) / span) * width;
+        const y = height - (read(point) / top) * height;
+        return `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`;
+      })
+      .join(' ');
+  return { average: line(averageOf), highest: line(highestOf), top };
+}
+
+/** Units known by their identifier, such as a Samba or Syncthing service. */
+const NAMED_BY_ID = new Set<TracedUnit['kind']>(['app', 'service', 'system']);
+
+/** The name a unit is shown with, the application name when the launcher knows it. */
+export function unitName(
+  unit: Pick<TracedUnit, 'id' | 'kind' | 'name'>,
+  kinds: Translations['performance']['kinds'],
+) {
+  if (unit.name) {
+    return unit.name;
+  }
+  return NAMED_BY_ID.has(unit.kind) ? unit.id : kinds[unit.kind];
+}
+
+/** The name of the unit an alert or an operation names, out of the units that were traced. */
+export function nameOf(
+  id: string,
+  units: TracedUnit[],
+  kinds: Translations['performance']['kinds'],
+) {
+  const found = units.find((unit) => unit.id === id);
+  if (found) {
+    return unitName(found, kinds);
+  }
+  return id === 'machine' || id === 'swap' ? kinds[id] : id;
+}
