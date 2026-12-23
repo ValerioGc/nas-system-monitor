@@ -2,6 +2,12 @@
 
 All notable changes to nas-system-monitor are documented in this file.
 
+## [0.9.7]
+
+### Added
+
+- Add performance monitoring features and tests.
+
 ## [0.9.6]
 
 ### Changed
