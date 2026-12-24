@@ -21,7 +21,7 @@ processes run on it, and draws the process widget of the launcher.
   and the swap; a table of the NAS services (launcher, gateway, encryption engine, applications,
   Samba, antivirus, Syncthing) with memory without the file cache, peaks, processor, restarts and
   response time; the history of the machine or of one service by minute over 24 hours and by hour
-  over 30 days; the alerts with the processes that used the most; the recent operations. With the
+  over 30 days, on charts with a scale that follows the highest value; the alerts with the processes that used the most; the recent operations. With the
   tracing off the page shows only its switch and a notice. Its settings, in the Performance part
   of the app settings, turn the watchdog of launcher and gateway on or off, choose which anomalies
   become a notification, set the thresholds in one tab for each group and leave applications out

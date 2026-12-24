@@ -17,13 +17,9 @@ const { t } = useI18n();
 
 const WIDTH = 600;
 const HEIGHT = 140;
-/** The least top of the scale, so that a quiet unit does not look busy. */
-const LEAST: Record<ChartMetric, number> = { memory: 64 * 1024 * 1024, cpu: 100 };
 
 const format = computed(() => (props.metric === 'memory' ? formatMemory : formatCpu));
-const lines = computed(() =>
-  chartLines(props.points, props.metric, WIDTH, HEIGHT, LEAST[props.metric]),
-);
+const lines = computed(() => chartLines(props.points, props.metric, WIDTH, HEIGHT));
 
 const timeFormat = computed(
   () =>
@@ -47,22 +43,36 @@ const edges = computed(() => {
   <figure class="performance_chart surface_card" :data-testid="`chart_${metric}`">
     <figcaption class="chart_heading">
       <strong>{{ t.performance.chart[metric] }}</strong>
-      <span class="muted" :data-testid="`chart_${metric}_top`">{{ format(lines.top) }}</span>
+      <span class="muted" :data-testid="`chart_${metric}_top`">{{ format(lines.peak) }}</span>
     </figcaption>
 
     <template v-if="points.length">
-      <svg
-        class="chart_plot"
-        :viewBox="`0 0 ${WIDTH} ${HEIGHT}`"
-        preserveAspectRatio="none"
-        role="img"
-        :aria-label="`${t.performance.chart[metric]}, ${t.performance.ranges[range]}`"
-      >
-        <polyline class="chart_highest" :points="lines.highest" />
-        <polyline class="chart_average" :points="lines.average" />
-      </svg>
-      <div class="chart_axis muted">
-        <span v-for="edge in edges" :key="edge">{{ edge }}</span>
+      <div class="chart_body">
+        <ul class="chart_scale muted" :data-testid="`chart_${metric}_scale`">
+          <li v-for="level in lines.levels" :key="level.value">{{ format(level.value) }}</li>
+        </ul>
+        <svg
+          class="chart_plot"
+          :viewBox="`0 0 ${WIDTH} ${HEIGHT}`"
+          preserveAspectRatio="none"
+          role="img"
+          :aria-label="`${t.performance.chart[metric]}, ${t.performance.ranges[range]}`"
+        >
+          <line
+            v-for="level in lines.levels"
+            :key="level.value"
+            class="chart_level"
+            x1="0"
+            :x2="WIDTH"
+            :y1="level.y"
+            :y2="level.y"
+          />
+          <polyline class="chart_highest" :points="lines.highest" />
+          <polyline class="chart_average" :points="lines.average" />
+        </svg>
+        <div class="chart_axis muted">
+          <span v-for="edge in edges" :key="edge">{{ edge }}</span>
+        </div>
       </div>
       <ul class="chart_legend muted">
         <li class="legend_average">{{ t.performance.chartLegend.average }}</li>
@@ -89,16 +99,49 @@ const edges = computed(() => {
   gap: 8px;
 }
 
+.chart_body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.chart_scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 140px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 12px;
+
+  // Without a height of its own, each value is centered on its line.
+  li {
+    height: 0;
+    line-height: 0;
+  }
+}
+
 .chart_plot {
   width: 100%;
   height: 140px;
-  border-bottom: 1px solid var(--nas-border);
+  // The lines at the top and at the bottom of the scale stay whole.
+  overflow: visible;
 
   polyline {
     fill: none;
     stroke-width: 2;
     vector-effect: non-scaling-stroke;
   }
+}
+
+.chart_level {
+  stroke: var(--nas-border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 .chart_average {
@@ -111,6 +154,7 @@ const edges = computed(() => {
 }
 
 .chart_axis {
+  grid-column: 2;
   display: flex;
   justify-content: space-between;
   font-size: 12px;

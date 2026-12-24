@@ -74,17 +74,35 @@ describe('the units of the tracing', () => {
 });
 
 describe('the lines of a chart', () => {
+  /** The scale of a unit whose highest reading is the given one. */
+  const scale = (metric: 'memory' | 'cpu', highest: number) => {
+    const point = { ...history()[0], memoryMax: highest, cpuMax: highest };
+    const format = metric === 'memory' ? formatMemory : formatCpu;
+    return chartLines([point], metric, 600, 100).levels.map(({ value }) => format(value));
+  };
+
   it('scales the average and the highest reading to the box', () => {
-    const lines = chartLines(history(), 'cpu', 600, 100, 100);
-    expect(lines.top).toBe(400);
+    const lines = chartLines(history(), 'cpu', 600, 100);
+    expect(lines.peak).toBe(400);
     expect(lines.average).toBe('0,75 600,50');
     expect(lines.highest).toBe('0,25 600,0');
+    expect(lines.levels.map(({ y }) => y)).toEqual([0, 25, 50, 75, 100]);
+  });
+
+  it('marks round levels that hold the highest reading', () => {
+    expect(scale('cpu', 9900)).toEqual(['100%', '75%', '50%', '25%', '0%']);
+    expect(scale('cpu', 4100)).toEqual(['60%', '40%', '20%', '0%']);
+    expect(scale('cpu', 730)).toEqual(['8%', '6%', '4%', '2%', '0%']);
+    expect(scale('memory', 300 * MIB)).toEqual(['384 MB', '256 MB', '128 MB', '0 MB']);
+    expect(scale('memory', 1500 * MIB)).toEqual(['1.5 GB', '1.0 GB', '512 MB', '0 MB']);
+    expect(scale('memory', 7000 * MIB)).toEqual(['8.0 GB', '6.0 GB', '4.0 GB', '2.0 GB', '0 MB']);
   });
 
   it('keeps the least top for a quiet unit and draws a single point at the end', () => {
-    const lines = chartLines(history().slice(0, 1), 'memory', 600, 100, 1000 * MIB);
-    expect(lines.top).toBe(1000 * MIB);
-    expect(lines.average).toBe('600,90');
-    expect(chartLines([], 'memory', 600, 100, 5)).toEqual({ average: '', highest: '', top: 5 });
+    expect(scale('cpu', 3)).toEqual(['1%', '0.5%', '0%']);
+    expect(scale('memory', MIB)).toEqual(['64 MB', '48 MB', '32 MB', '16 MB', '0 MB']);
+    const lines = chartLines(history().slice(0, 1), 'cpu', 600, 100);
+    expect(lines.average).toBe('600,66.7');
+    expect(chartLines([], 'memory', 600, 100)).toMatchObject({ average: '', highest: '', peak: 0 });
   });
 });

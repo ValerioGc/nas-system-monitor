@@ -91,26 +91,59 @@ export function machineUnits(units: TracedUnit[]) {
 
 export type ChartMetric = 'memory' | 'cpu';
 
+/** A value marked across a chart, and its height in the box of the lines. */
+export interface ChartLevel {
+  value: number;
+  y: number;
+}
+
 export interface ChartLines {
   average: string;
   highest: string;
-  top: number;
+  /** The highest reading of the period. */
+  peak: number;
+  /** The levels of the scale from the top down to zero, evenly spaced. */
+  levels: ChartLevel[];
+}
+
+/** The least top of the scale, so that a quiet unit does not look busy. */
+const LEAST: Record<ChartMetric, number> = { memory: 64 * MIB, cpu: 100 };
+
+/** The widest scale is divided in this many parts, the others in fewer. */
+const DIVISIONS = 4;
+
+/** The distance between two levels, a round value such as 25% or 512 MB. */
+function levelStep(metric: ChartMetric, highest: number): number {
+  const least = Math.max(LEAST[metric], highest) / DIVISIONS;
+  if (metric === 'memory') {
+    return 2 ** Math.ceil(Math.log2(least));
+  }
+  const magnitude = 10 ** Math.floor(Math.log10(least));
+  // A step under a tenth of a percent would show the same value twice.
+  const steps = [1, 2, 2.5, 5, 10].map((part) => part * magnitude);
+  return steps.find((step) => step >= least && step % 10 === 0) ?? least;
 }
 
 /**
  * The two lines of a chart in a box of `width` by `height`, the average and the highest reading
- * of each point, scaled to the highest value or to `least` when everything stays below it.
+ * of each point, with the levels of the scale that holds them.
  */
 export function chartLines(
   points: HistoryPoint[],
   metric: ChartMetric,
   width: number,
   height: number,
-  least: number,
 ): ChartLines {
   const highestOf = (point: HistoryPoint) => (metric === 'memory' ? point.memoryMax : point.cpuMax);
   const averageOf = (point: HistoryPoint) => (metric === 'memory' ? point.memory : point.cpu);
-  const top = Math.max(least, ...points.map(highestOf));
+  const peak = Math.max(0, ...points.map(highestOf));
+  const step = levelStep(metric, peak);
+  const divisions = Math.ceil(Math.max(LEAST[metric], peak) / step);
+  const top = divisions * step;
+  const levels = Array.from({ length: divisions + 1 }, (_, index) => ({
+    value: top - index * step,
+    y: (index / divisions) * height,
+  }));
   const first = points[0]?.at ?? 0;
   const span = Math.max(1, (points.at(-1)?.at ?? 0) - first);
   const line = (read: (point: HistoryPoint) => number) =>
@@ -121,7 +154,7 @@ export function chartLines(
         return `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`;
       })
       .join(' ');
-  return { average: line(averageOf), highest: line(highestOf), top };
+  return { average: line(averageOf), highest: line(highestOf), peak, levels };
 }
 
 /** Units known by their identifier, such as a Samba or Syncthing service. */
