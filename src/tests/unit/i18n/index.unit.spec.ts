@@ -37,6 +37,9 @@ it('writes the texts that take values the same way in both languages', () => {
     expect(texts.moveSensorUp('CPU')).toContain('CPU');
     expect(texts.moveSensorDown('CPU')).toContain('CPU');
     expect(texts.processCount(4)).toContain('4');
+    for (const reason of Object.values(texts.diskNoticeDetails)) {
+      expect(reason('sda, sdb')).toContain('sda, sdb');
+    }
     expect(texts.performance.showHistory('File')).toContain('File');
     expect(texts.performance.historyTitle('File')).toContain('File');
     expect(texts.performance.alertValue('9%', '5%')).toMatch(/9%.*5%/);
