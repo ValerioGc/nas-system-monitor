@@ -1,7 +1,5 @@
-//! Hardware sensors for CPU, GPU, RAM, disks and mainboard, read from `/sys`, `/proc` and, when
-//! present, `nvidia-smi`.
-//!
-//! Cumulative counters become rates between two readings and report zero on the first one.
+//! Hardware sensors read from `/sys`, `/proc` and, when present, `nvidia-smi`. Cumulative counters
+//! become rates between two readings and report zero on the first one.
 
 use super::{millidegrees, read_trimmed, round};
 use serde::Serialize;
@@ -22,8 +20,7 @@ pub enum Group {
     Board,
 }
 
-/// Unit of a sensor value, in degrees Celsius, percent, watts, megahertz, revolutions per minute,
-/// volts, gigabytes, or the number of runnable tasks of a load average.
+/// `Tasks` counts the runnable tasks of a load average.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Metric {
@@ -45,7 +42,6 @@ pub struct Sensor {
     pub group: Group,
     /// Hardware component, such as `coretemp`, `GPU 0 (amdgpu)` or `sda`.
     pub device: String,
-    /// Label as reported by the driver.
     pub label: String,
     pub metric: Metric,
     pub value: f64,
@@ -214,8 +210,7 @@ pub fn rate(grown: u64, seconds: f64, scale: f64, limit: f64) -> f64 {
     round((grown as f64 / seconds * scale).min(limit))
 }
 
-/// Reads every sensor. `zone` is the thermal zone temperature, used when `hwmon` has no CPU
-/// sensor.
+/// `zone` is the thermal zone temperature, used when `hwmon` has no CPU sensor.
 pub fn read(zone: Option<f64>) -> Raw {
     let mut raw = Raw::default();
     hwmon(&mut raw);
@@ -256,7 +251,6 @@ pub(super) fn name_of(path: &Path) -> String {
         .to_owned()
 }
 
-/// Label and degrees of each temperature input in a `hwmon` directory.
 pub fn temperatures(directory: &Path) -> Vec<(String, f64)> {
     children(directory)
         .iter()
@@ -496,8 +490,8 @@ fn add_graphics_hwmon(raw: &mut Raw, directory: &Path, id: &str, part: &str) {
     }
 }
 
-/// Intel GPU idle milliseconds, from RC6 residency (i915) or GT idle residency (xe). Both are
-/// world-readable, unlike the per-client counters.
+/// RC6 residency (i915) or GT idle residency (xe), both world-readable, unlike the per-client
+/// counters.
 fn idle_ms(card: &Path, device: &Path) -> Option<u64> {
     number(&card.join("gt/gt0/rc6_residency_ms"))
         .or_else(|| number(&card.join("power/rc6_residency_ms")))
@@ -566,8 +560,7 @@ pub fn nvidia_sensors(text: &str) -> Vec<Sensor> {
     found
 }
 
-/// Disk activity from the I/O busy time, and temperature from `drivetemp` (SATA) or the NVMe
-/// controller.
+/// Activity from the I/O busy time, temperature from `drivetemp` (SATA) or the NVMe controller.
 fn disks(raw: &mut Raw) {
     for disk in children(Path::new("/sys/block")) {
         let name = name_of(&disk);

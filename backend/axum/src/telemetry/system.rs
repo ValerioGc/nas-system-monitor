@@ -1,6 +1,4 @@
-//! Readings of the whole machine beside the hardware sensors, which are the frequency of the CPU,
-//! the load average, the memory kept as cache, the swap, the memory pressure, and the fans and
-//! voltages of the mainboard.
+//! Readings of the whole machine beside the hardware sensors.
 
 use super::{
     round,
@@ -68,7 +66,6 @@ fn frequency(id: &str, label: &str, megahertz: f64) -> super::sensors::Sensor {
     )
 }
 
-/// Average current frequency of the CPU policies in megahertz, and the highest one they reach.
 pub fn cpu_frequencies(root: &Path) -> Option<(f64, Option<f64>)> {
     let policies: Vec<_> = children(root)
         .into_iter()
@@ -90,7 +87,6 @@ pub fn cpu_frequencies(root: &Path) -> Option<(f64, Option<f64>)> {
     Some((round(average), highest))
 }
 
-/// The load averages over 1, 5 and 15 minutes of `/proc/loadavg`.
 pub fn load_averages(text: &str) -> Vec<f64> {
     text.split_whitespace()
         .take(3)
@@ -136,8 +132,8 @@ pub fn memory_sensors(meminfo: &str) -> Vec<super::sensors::Sensor> {
     found
 }
 
-/// The share of the last ten seconds in which some task waited for memory, from the `some` line
-/// of `/proc/pressure/memory`.
+/// Share of the last ten seconds in which some task waited for memory, from the `some` line of
+/// `/proc/pressure/memory`.
 pub fn pressure(text: &str) -> Option<f64> {
     text.lines()
         .find(|line| line.starts_with("some "))?
@@ -147,8 +143,8 @@ pub fn pressure(text: &str) -> Option<f64> {
         .ok()
 }
 
-/// The `<prefix><index>_input` values of a `hwmon` directory with their labels, the inputs reading
-/// zero left out, as a fan header with nothing plugged in does.
+/// The `<prefix><index>_input` values with their labels, without those reading zero, such as a fan
+/// header with nothing plugged in.
 pub fn inputs(directory: &Path, prefix: &str) -> Vec<(String, String, u64)> {
     children(directory)
         .iter()
@@ -168,8 +164,8 @@ pub fn inputs(directory: &Path, prefix: &str) -> Vec<(String, String, u64)> {
         .collect()
 }
 
-/// Fans of a mainboard or laptop chip, and its voltages when the driver names them. A chip
-/// without fans is not a mainboard chip, so its voltages are left out.
+/// Fans of a mainboard or laptop chip, and its voltages when named. A chip without fans is not a
+/// mainboard chip, so its voltages are left out.
 pub fn board_sensors(directory: &Path) -> Vec<super::sensors::Sensor> {
     let Some(name) = super::read_trimmed(&directory.join("name")) else {
         return Vec::new();

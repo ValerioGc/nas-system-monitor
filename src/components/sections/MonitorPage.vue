@@ -101,10 +101,7 @@ async function readingFor(name: string): Promise<DiskReading> {
   }
 }
 
-/**
- * Reads the disks one after the other, since the launcher serves one S.M.A.R.T. request at a
- * time, and shows each temperature as soon as it arrives.
- */
+/** One disk after the other, since the launcher serves one S.M.A.R.T. request at a time. */
 async function readTemperatures(automatic: boolean) {
   reading.value = true;
   const disks = unread.value;

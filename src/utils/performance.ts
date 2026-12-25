@@ -4,17 +4,14 @@ import type { AlertGroup, AlertKind, HistoryPoint, Thresholds, TracedUnit } from
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
 
-/** A size in bytes, in MB up to a gigabyte and in GB with one decimal above. */
 export function formatMemory(bytes: number) {
   return bytes >= GIB ? `${(bytes / GIB).toFixed(1)} GB` : `${Math.round(bytes / MIB)} MB`;
 }
 
-/** A processor share in hundredths of a percent of the whole machine. */
 export function formatCpu(hundredths: number) {
   return `${Math.round(hundredths / 10) / 10}%`;
 }
 
-/** A time in milliseconds, in the largest unit that keeps it readable. */
 export function formatDuration(ms: number) {
   if (ms < 1000) {
     return `${ms} ms`;
@@ -125,8 +122,8 @@ function levelStep(metric: ChartMetric, highest: number): number {
 }
 
 /**
- * The two lines of a chart in a box of `width` by `height`, the average and the highest reading
- * of each point, with the levels of the scale that holds them.
+ * The average and the highest reading of each point in a box of `width` by `height`, with the
+ * levels of the scale that holds them.
  */
 export function chartLines(
   points: HistoryPoint[],

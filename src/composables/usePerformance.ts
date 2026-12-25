@@ -16,9 +16,7 @@ const REFRESH_MS = 60000;
 
 export type PerformanceAction = 'tracing' | 'watchdog' | 'settings' | 'clear';
 
-/**
- * The tracing of the launcher, read once a minute while `active` holds and the page is in sight.
- */
+/** Once a minute while `active` holds and the page is in sight. */
 export function usePerformance(active: () => boolean = () => true) {
   const { t } = useI18n();
   const overview = ref<PerformanceOverview | null>(null);

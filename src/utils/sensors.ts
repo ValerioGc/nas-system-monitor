@@ -65,8 +65,7 @@ export function tone(sensor: Judged) {
 }
 
 /**
- * The disks whose sensors give no temperature, which only S.M.A.R.T. can tell. Their sensors are
- * named `disk-<kernel name>-<reading>`.
+ * Only S.M.A.R.T. can tell their temperature. The sensors are named `disk-<kernel name>-<reading>`.
  */
 export function disksWithoutTemperature(sensors: Sensor[]) {
   const disks = new Map<string, { name: string; device: string; warm: boolean }>();

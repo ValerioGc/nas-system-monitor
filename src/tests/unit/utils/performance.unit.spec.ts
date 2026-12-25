@@ -74,7 +74,6 @@ describe('the units of the tracing', () => {
 });
 
 describe('the lines of a chart', () => {
-  /** The scale of a unit whose highest reading is the given one. */
   const scale = (metric: 'memory' | 'cpu', highest: number) => {
     const point = { ...history()[0], memoryMax: highest, cpuMax: highest };
     const format = metric === 'memory' ? formatMemory : formatCpu;
