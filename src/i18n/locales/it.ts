@@ -13,7 +13,7 @@ export const it = {
   processesUnavailable: 'I processi del NAS non sono disponibili.',
   performanceUnavailable: 'Il tracciamento delle prestazioni non è disponibile.',
 
-  monitorIntro: 'Monitoraggio delle risorse hardware e dei parametri operativi del sistema.',
+  monitorIntro: 'Stato in tempo reale dei componenti hardware del NAS.',
   groups: {
     cpu: 'Processore',
     gpu: 'Scheda grafica',
@@ -84,7 +84,7 @@ export const it = {
   durationDays: (days: number, hours: number) => `${days} g ${hours} h`,
   durationHours: (hours: number) => `${hours} h`,
 
-  processesIntro: 'Processi in esecuzione sul Sistema, divisi per tipologia.',
+  processesIntro: 'Processi in esecuzione, divisi per tipologia.',
   filterLabel: 'Processi da mostrare',
   hideQuiet: 'Nascondi inattivi',
   hideQuietHint: 'Nasconde i processi in attesa che non consumano risorse',
@@ -227,11 +227,11 @@ export const it = {
       availablePercent: 'Memoria disponibile minima',
       availableMinutes: 'Minuti sotto la memoria minima',
       swapPercent: 'Swap massimo',
-      unitCpuPercent: 'Processore massimo di un servizio',
+      unitCpuPercent: 'Uso massimo del processore di un servizio',
       unitCpuMinutes: 'Minuti oltre il massimo di un servizio',
-      machineCpuPercent: 'Processore massimo del NAS',
+      machineCpuPercent: 'Uso massimo del processore del NAS',
       machineCpuMinutes: 'Minuti oltre il massimo del NAS',
-      slowRequestMs: 'Richiesta lenta oltre i millisecondi',
+      slowRequestMs: 'Soglia di richiesta lenta in millisecondi',
       slowShare: 'Quota massima di richieste lente',
       requestMinutes: 'Minuti di osservazione delle richieste',
       operationFactor: 'Volte oltre la durata abituale',
