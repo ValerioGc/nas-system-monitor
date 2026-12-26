@@ -2,6 +2,20 @@
 
 All notable changes to nas-system-monitor are documented in this file.
 
+## [0.9.9]
+
+### Added
+
+- Mark the levels of the scale on the performance charts.
+
+### Changed
+
+- Drop the deprecated config loader of vite.
+- Trim the comments.
+- Simplify the texts and messages.
+- Leave Sonar out of the release versions.
+- Cover the texts of the sensor readings.
+
 ## [0.9.8]
 
 ### Added
