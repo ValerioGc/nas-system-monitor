@@ -5,6 +5,7 @@ import { locale, useI18n } from '@/i18n';
 import type { HistoryPoint, HistoryRange } from '@/types';
 import {
   chartLines,
+  DAY_MS,
   formatCpu,
   formatMemory,
   nearestSpot,
@@ -27,15 +28,13 @@ const HEIGHT = 140;
 const format = computed(() => (props.metric === 'memory' ? formatMemory : formatCpu));
 const lines = computed(() => chartLines(props.points, props.metric, WIDTH, HEIGHT));
 
-const timeFormat = computed(
-  () =>
-    new Intl.DateTimeFormat(
-      locale.value,
-      props.range === 'day'
-        ? { hour: '2-digit', minute: '2-digit' }
-        : { day: 'numeric', month: 'short' },
-    ),
-);
+const timeFormat = computed(() => {
+  const span = (props.points.at(-1)?.at ?? 0) - (props.points[0]?.at ?? 0);
+  return new Intl.DateTimeFormat(
+    locale.value,
+    span > DAY_MS ? { day: 'numeric', month: 'short' } : { hour: '2-digit', minute: '2-digit' },
+  );
+});
 
 const momentFormat = computed(
   () =>

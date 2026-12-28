@@ -211,7 +211,11 @@ export interface PerformanceOverview {
   alerts: PerformanceAlert[];
 }
 
-export type HistoryRange = 'day' | 'month';
+/** The history the launcher keeps, by minute over a day or by hour over a month. */
+export type HistorySource = 'day' | 'month';
+
+/** The period shown on the charts, `boot` since the NAS was turned on. */
+export type HistoryRange = 'hour' | 'sixHours' | 'twelveHours' | 'day' | 'boot';
 
 /** One minute or one hour of a unit, the average and the highest reading. */
 export interface HistoryPoint {

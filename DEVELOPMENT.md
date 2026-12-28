@@ -76,6 +76,8 @@ The Performance section has no backend of its own. `App.vue` provides one `usePe
 page and to the options, which asks the shell for the overview of the launcher (`performance`)
 once a minute while the section or the options are open and the page is in sight, since the
 tracing writes one reading a minute, and for the history of the chosen unit (`performance-unit`).
+The app keeps the points of the chosen period out of the day by minute, or out of the month by hour
+when the NAS has been on for longer than a day. The uptime comes from the telemetry.
 With the tracing off the page shows only its switch and a notice, the collected data stays saved.
 The switches of the tracing and of the watchdog (`performance-service`, `performance-watchdog`)
 wait up to 40 seconds, because a root unit of the launcher acts on them. The watchdog, the

@@ -22,11 +22,16 @@ import performanceIcon from '@/assets/icons/performance.svg?url';
 
 defineOptions({ name: 'PerformancePage' });
 
-const RANGES: HistoryRange[] = ['day', 'month'];
+const RANGES: HistoryRange[] = ['hour', 'sixHours', 'twelveHours', 'day', 'boot'];
 
 const { t } = useI18n();
-const { overview, error, busy, unit, range, history, load, choose, toggleTracing } =
+const { overview, error, busy, uptimeKnown, unit, range, history, load, choose, toggleTracing } =
   useSharedPerformance();
+
+const period = computed({
+  get: () => range.value,
+  set: (next: HistoryRange) => void choose(unit.value, next),
+});
 
 const units = computed(() => machineUnits(overview.value?.units ?? []));
 const kinds = computed(() => t.value.performance.kinds);
@@ -201,18 +206,7 @@ const operations = computed(() =>
           <h2 data-testid="performance_history_title">
             {{ t.performance.historyTitle(name(unit)) }}
           </h2>
-          <div class="range_picker" role="group" :aria-label="t.performance.rangeLabel">
-            <button
-              v-for="item in RANGES"
-              :key="item"
-              type="button"
-              class="action_button"
-              :aria-pressed="range === item"
-              :data-testid="`performance_range_${item}`"
-              @click="choose(unit, item)"
-            >
-              {{ t.performance.ranges[item] }}
-            </button>
+          <div class="field range_picker">
             <button
               v-if="unit !== 'machine'"
               type="button"
@@ -220,8 +214,22 @@ const operations = computed(() =>
               data-testid="performance_history_machine"
               @click="choose('machine')"
             >
-              {{ kinds.machine }}
+              {{ t.performance.resetHistory }}
             </button>
+            <select
+              v-model="period"
+              :aria-label="t.performance.rangeLabel"
+              data-testid="performance_range"
+            >
+              <option
+                v-for="item in RANGES"
+                :key="item"
+                :value="item"
+                :disabled="item === 'boot' && !uptimeKnown"
+              >
+                {{ t.performance.ranges[item] }}
+              </option>
+            </select>
           </div>
         </div>
         <div class="chart_grid">
@@ -321,11 +329,6 @@ const operations = computed(() =>
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-
-  [aria-pressed='true'] {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
 }
 
 .chart_grid {

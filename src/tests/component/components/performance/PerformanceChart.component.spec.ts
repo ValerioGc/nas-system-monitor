@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { beforeEach, expect, it } from 'vitest';
 import PerformanceChart from '@/components/performance/PerformanceChart.vue';
 import { setLocale } from '@/i18n';
+import { DAY_MS } from '@/utils/performance';
 import { history } from '@/tests/fixtures/performance';
 
 beforeEach(() => setLocale('en'));
@@ -73,9 +74,13 @@ it('hides the values when the pointer leaves the plot', async () => {
   expect(wrapper.find('[data-testid="chart_cpu_reading"]').exists()).toBe(false);
 });
 
-it('writes the memory in megabytes, dates the month by day and says when it has no values', async () => {
+it('writes the memory in megabytes, dates a long period by day and says when it has no values', async () => {
   const wrapper = mount(PerformanceChart, {
-    props: { points: history(), metric: 'memory', range: 'month' },
+    props: {
+      points: history().map((point, index) => ({ ...point, at: point.at + index * 2 * DAY_MS })),
+      metric: 'memory',
+      range: 'boot',
+    },
   });
   expect(wrapper.get('[data-testid="chart_memory_top"]').text()).toBe('130 MB');
   expect(wrapper.get('[data-testid="chart_memory_scale"]').text()).toMatch(/^192 MB/);

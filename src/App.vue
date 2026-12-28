@@ -20,7 +20,10 @@ const { telemetry, sensors, processes, error, actionError, acting, load, act } =
 
 provide(
   PERFORMANCE,
-  usePerformance(() => section.value === 'performance' || optionsOpen.value),
+  usePerformance(
+    () => section.value === 'performance' || optionsOpen.value,
+    () => telemetry.value?.metrics.uptime ?? null,
+  ),
 );
 
 </script>

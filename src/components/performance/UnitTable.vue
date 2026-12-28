@@ -113,7 +113,9 @@ function cell(unit: TracedUnit, column: Column) {
           v-for="unit in rows"
           :key="unit.id"
           :class="{ selected: unit.id === selected }"
+          :title="t.performance.showHistory(name(unit))"
           :data-testid="`unit_${unit.id}`"
+          @click="emit('select', unit.id)"
         >
           <td v-for="column in COLUMNS" :key="column" :class="`column_${column}`">
             <button
@@ -121,9 +123,7 @@ function cell(unit: TracedUnit, column: Column) {
               type="button"
               class="unit_name"
               :aria-pressed="unit.id === selected"
-              :title="t.performance.showHistory(name(unit))"
               :data-testid="`unit_show_${unit.id}`"
-              @click="emit('select', unit.id)"
             >
               {{ cell(unit, column) }}
             </button>
@@ -180,6 +180,8 @@ th[aria-sort='descending'] button::after {
 }
 
 tbody tr {
+  cursor: pointer;
+
   &:hover {
     background: var(--nas-hover);
   }

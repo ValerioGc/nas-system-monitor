@@ -1,12 +1,17 @@
 import { askNasShell } from '@/services/nasShell';
-import type { HistoryPoint, HistoryRange, PerformanceOverview, PerformanceSettings } from '@/types';
+import type {
+  HistoryPoint,
+  HistorySource,
+  PerformanceOverview,
+  PerformanceSettings,
+} from '@/types';
 
 /** Turning the tracing or the watchdog on goes through a root unit, and takes a few seconds. */
 const SWITCH_WAIT_MS = 40000;
 
 export const readPerformance = () => askNasShell<PerformanceOverview>('performance');
 
-export const readHistory = (unit: string, range: HistoryRange) =>
+export const readHistory = (unit: string, range: HistorySource) =>
   askNasShell<HistoryPoint[]>('performance-unit', { unit, range });
 
 export const savePerformanceSettings = (settings: PerformanceSettings) =>

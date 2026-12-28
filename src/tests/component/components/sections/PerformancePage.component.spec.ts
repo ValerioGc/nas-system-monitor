@@ -80,16 +80,26 @@ it('shows the history of the chosen unit and period and goes back to the machine
   expect(readHistory).toHaveBeenLastCalledWith('nas-file-manager', 'day');
   expect(wrapper.get('[data-testid="performance_history_title"]').text()).toBe('Storico di File');
 
-  await wrapper.get('[data-testid="performance_range_month"]').trigger('click');
+  const period = wrapper.get<HTMLSelectElement>('[data-testid="performance_range"]');
+  expect(period.findAll('option').map((option) => option.text())).toEqual([
+    'Ultima ora',
+    'Ultime 6 ore',
+    'Ultime 12 ore',
+    'Ultime 24 ore',
+    'Dall’accensione',
+  ]);
+  expect(period.findAll('option')[4]?.attributes('disabled')).toBeDefined();
+  await period.setValue('sixHours');
   await flushPromises();
-  expect(readHistory).toHaveBeenLastCalledWith('nas-file-manager', 'month');
-  expect(wrapper.get('[data-testid="performance_range_month"]').attributes('aria-pressed')).toBe(
-    'true',
-  );
+  expect(readHistory).toHaveBeenCalledTimes(3);
+  expect(period.element.value).toBe('sixHours');
 
+  expect(wrapper.get('[data-testid="performance_history_machine"]').text()).toBe('Reimposta');
   await wrapper.get('[data-testid="performance_history_machine"]').trigger('click');
   await flushPromises();
-  expect(readHistory).toHaveBeenLastCalledWith('machine', 'month');
+  expect(readHistory).toHaveBeenLastCalledWith('machine', 'day');
+  expect(wrapper.get('[data-testid="performance_history_title"]').text()).toBe('Storico di NAS');
+  expect(period.element.value).toBe('sixHours');
 });
 
 it('hides the collected data while the tracing is off and shows it once turned on', async () => {

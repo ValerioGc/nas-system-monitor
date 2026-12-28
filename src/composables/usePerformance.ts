@@ -1,4 +1,4 @@
-import { inject, onUnmounted, ref, watch, type InjectionKey } from 'vue';
+import { computed, inject, onUnmounted, ref, watch, type InjectionKey } from 'vue';
 import { useI18n } from '@/i18n';
 import {
   clearHistory,
@@ -10,14 +10,18 @@ import {
 } from '@/services/performance';
 import type { HistoryPoint, HistoryRange, PerformanceOverview, PerformanceSettings } from '@/types';
 import { failureMessage } from '@/utils/failureMessage';
+import { DAY_MS, rangeLength } from '@/utils/performance';
 
 /** The tracing writes one reading a minute, so reading more often shows nothing new. */
 const REFRESH_MS = 60000;
 
 export type PerformanceAction = 'tracing' | 'watchdog' | 'settings' | 'clear';
 
-/** Once a minute while `active` holds and the page is in sight. */
-export function usePerformance(active: () => boolean = () => true) {
+/** Once a minute while `active` holds and the page is in sight. `uptime` is in seconds. */
+export function usePerformance(
+  active: () => boolean = () => true,
+  uptime: () => number | null = () => null,
+) {
   const { t } = useI18n();
   const overview = ref<PerformanceOverview | null>(null);
   const error = ref('');
@@ -29,12 +33,20 @@ export function usePerformance(active: () => boolean = () => true) {
   /** Only the latest reading of the history may fill the chart, an earlier one arrives too late. */
   let latest = 0;
 
+  /** The last reading of the tracing, on the clock of the NAS. */
+  function lastReading() {
+    const seen = overview.value?.units.map((traced) => traced.seenAt) ?? [];
+    return seen.length ? Math.max(...seen) : Date.now();
+  }
+
   async function loadHistory() {
     const request = ++latest;
+    const length = rangeLength(range.value, uptime());
+    const since = lastReading() - length;
     try {
-      const points = await readHistory(unit.value, range.value);
+      const points = await readHistory(unit.value, length > DAY_MS ? 'month' : 'day');
       if (request === latest) {
-        history.value = points;
+        history.value = points.filter((point) => point.at >= since);
       }
     } catch (cause) {
       if (request === latest) {
@@ -140,6 +152,7 @@ export function usePerformance(active: () => boolean = () => true) {
     overview,
     error,
     busy,
+    uptimeKnown: computed(() => uptime() !== null),
     unit,
     range,
     history,

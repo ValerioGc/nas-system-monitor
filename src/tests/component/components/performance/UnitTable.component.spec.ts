@@ -54,7 +54,8 @@ it('chooses the unit whose history is shown, and says when nothing was recorded'
   const wrapper = mount(UnitTable, { props: { units, selected: 'smbd' } });
   expect(wrapper.get('[data-testid="unit_smbd"]').classes()).toContain('selected');
   await wrapper.get('[data-testid="unit_show_launcher"]').trigger('click');
-  expect(wrapper.emitted('select')).toEqual([['launcher']]);
+  await wrapper.get('[data-testid="unit_nas-file-manager"] .column_cpu').trigger('click');
+  expect(wrapper.emitted('select')).toEqual([['launcher'], ['nas-file-manager']]);
 
   await wrapper.setProps({ units: [] });
   expect(wrapper.text()).toContain('Nessun valore registrato');

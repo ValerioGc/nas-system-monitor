@@ -17,6 +17,7 @@ import {
   setWatchdog,
 } from '@/services/performance';
 import { history, overview, settings } from '@/tests/fixtures/performance';
+import type { HistoryRange } from '@/types';
 
 vi.mock('@/services/performance', () => ({
   clearHistory: vi.fn(),
@@ -136,12 +137,42 @@ it('keeps the history of the unit chosen last when an earlier reading arrives af
   expect(api.error.value).toBe('');
 });
 
+it('keeps the points of the chosen period, by hour when the NAS has been on for over a day', async () => {
+  const HOUR = 3600000;
+  const last = Math.max(...overview().units.map((unit) => unit.seenAt));
+  const [point] = history();
+  vi.mocked(readHistory).mockResolvedValue(
+    [40, 20, 11, 5, 0.5].map((hours) => ({ ...point!, at: last - hours * HOUR })),
+  );
+  const uptime = ref<number | null>(null);
+  const { api } = mounted(() => usePerformance(undefined, () => uptime.value));
+  await flushPromises();
+  expect(api.uptimeKnown.value).toBe(false);
+
+  const shown = async (range: HistoryRange) => {
+    await api.choose('machine', range);
+    return api.history.value.map((kept) => (last - kept.at) / HOUR);
+  };
+  expect(await shown('hour')).toEqual([0.5]);
+  expect(await shown('sixHours')).toEqual([5, 0.5]);
+  expect(await shown('twelveHours')).toEqual([11, 5, 0.5]);
+  expect(await shown('day')).toEqual([20, 11, 5, 0.5]);
+
+  uptime.value = 2 * 3600;
+  expect(api.uptimeKnown.value).toBe(true);
+  expect(await shown('boot')).toEqual([0.5]);
+  expect(readHistory).toHaveBeenLastCalledWith('machine', 'day');
+  uptime.value = 48 * 3600;
+  expect(await shown('boot')).toEqual([40, 20, 11, 5, 0.5]);
+  expect(readHistory).toHaveBeenLastCalledWith('machine', 'month');
+});
+
 it('shows the history of another unit and period, and empties it when it is refused', async () => {
   const { api } = mounted();
   await flushPromises();
-  await api.choose('nas-file-manager', 'month');
-  expect(readHistory).toHaveBeenLastCalledWith('nas-file-manager', 'month');
-  expect([api.unit.value, api.range.value]).toEqual(['nas-file-manager', 'month']);
+  await api.choose('nas-file-manager', 'hour');
+  expect(readHistory).toHaveBeenLastCalledWith('nas-file-manager', 'day');
+  expect([api.unit.value, api.range.value]).toEqual(['nas-file-manager', 'hour']);
 
   vi.mocked(readHistory).mockRejectedValueOnce(new Error('not a traced unit'));
   await api.choose('smbd');

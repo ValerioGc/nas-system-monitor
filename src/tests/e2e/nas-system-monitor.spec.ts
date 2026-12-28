@@ -526,9 +526,12 @@ test('the performance section shows its data only with the tracing on and keeps 
   await expect(app.getByTestId('performance_watchdog_pending')).toBeVisible();
   await app.getByRole('button', { name: 'Chiudi' }).click();
 
-  await app.getByTestId('unit_show_nas-file-manager').click();
+  await app.getByTestId('unit_nas-file-manager').locator('td').last().click();
   await expect(app.getByTestId('performance_history_title')).toHaveText('Storico di File');
+  await app.getByTestId('performance_range').selectOption('boot');
   await expect(app.getByTestId('chart_memory').locator('polyline')).toHaveCount(2);
+  await app.getByTestId('performance_history_machine').click();
+  await expect(app.getByTestId('performance_history_title')).toHaveText('Storico di NAS');
   await expect(app.getByTestId('performance_alerts')).toContainText(
     'Operazione non riuscita, Musica',
   );

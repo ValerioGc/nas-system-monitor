@@ -20,8 +20,8 @@ processes run on it, and draws the process widget of the launcher.
   summary of the memory in use with its peak over 24 hours, 30 days and all time, the processor
   and the swap; a table of the NAS services (launcher, gateway, encryption engine, applications,
   Samba, antivirus, Syncthing) with memory without the file cache, peaks, processor, restarts and
-  response time; the history of the machine or of one service by minute over 24 hours and by hour
-  over 30 days, on charts with a scale that follows the highest value and that show date, average
+  response time; the history of the machine, or of the service whose row is clicked, over the last
+  hour, 6, 12 or 24 hours or since the NAS was turned on (30 days at most), on charts with a scale that follows the highest value and that show date, average
   and highest value of the point under the pointer; the alerts with the processes that used the
   most and the operations that failed, each with a button that opens its log; the recent operations
   that say what they did. With the

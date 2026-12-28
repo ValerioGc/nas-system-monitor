@@ -1,8 +1,30 @@
 import type { Translations } from '@/i18n';
-import type { AlertGroup, AlertKind, HistoryPoint, Thresholds, TracedUnit } from '@/types';
+import type {
+  AlertGroup,
+  AlertKind,
+  HistoryPoint,
+  HistoryRange,
+  Thresholds,
+  TracedUnit,
+} from '@/types';
 
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
+
+const HOUR_MS = 3600000;
+export const DAY_MS = 24 * HOUR_MS;
+
+const RANGE_MS: Record<Exclude<HistoryRange, 'boot'>, number> = {
+  hour: HOUR_MS,
+  sixHours: 6 * HOUR_MS,
+  twelveHours: 12 * HOUR_MS,
+  day: DAY_MS,
+};
+
+/** How long a period lasts, a day while the uptime of the NAS is unknown. */
+export function rangeLength(range: HistoryRange, uptimeSeconds: number | null) {
+  return range === 'boot' ? (uptimeSeconds ?? 0) * 1000 || DAY_MS : RANGE_MS[range];
+}
 
 export function formatMemory(bytes: number) {
   return bytes >= GIB ? `${(bytes / GIB).toFixed(1)} GB` : `${Math.round(bytes / MIB)} MB`;
