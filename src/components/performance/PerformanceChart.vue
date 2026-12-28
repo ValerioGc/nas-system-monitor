@@ -1,9 +1,15 @@
 <script setup lang="ts">
 
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { locale, useI18n } from '@/i18n';
 import type { HistoryPoint, HistoryRange } from '@/types';
-import { chartLines, formatCpu, formatMemory, type ChartMetric } from '@/utils/performance';
+import {
+  chartLines,
+  formatCpu,
+  formatMemory,
+  nearestSpot,
+  type ChartMetric,
+} from '@/utils/performance';
 
 interface Props {
   points: HistoryPoint[];
@@ -31,6 +37,47 @@ const timeFormat = computed(
     ),
 );
 
+const momentFormat = computed(
+  () =>
+    new Intl.DateTimeFormat(locale.value, {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+);
+
+/** Where the pointer is on the plot, from 0 to `WIDTH`. */
+const pointer = ref<number | null>(null);
+
+/** The point under the pointer, with its place as percentages of the plot. */
+const reading = computed(() => {
+  if (pointer.value === null) {
+    return null;
+  }
+  const index = nearestSpot(lines.value.spots, pointer.value);
+  const point = props.points[index];
+  const spot = lines.value.spots[index];
+  if (!point || !spot) {
+    return null;
+  }
+  const memory = props.metric === 'memory';
+  return {
+    when: momentFormat.value.format(point.at),
+    average: format.value(memory ? point.memory : point.cpu),
+    highest: format.value(memory ? point.memoryMax : point.cpuMax),
+    left: `${(spot.x / WIDTH) * 100}%`,
+    averageTop: `${(spot.average / HEIGHT) * 100}%`,
+    highestTop: `${(spot.highest / HEIGHT) * 100}%`,
+    late: spot.x > WIDTH / 2,
+  };
+});
+
+function follow(event: PointerEvent) {
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  pointer.value = box.width ? ((event.clientX - box.left) / box.width) * WIDTH : null;
+}
+
 const edges = computed(() => {
   const first = props.points[0];
   const last = props.points.at(-1);
@@ -51,25 +98,57 @@ const edges = computed(() => {
         <ul class="chart_scale muted" :data-testid="`chart_${metric}_scale`">
           <li v-for="level in lines.levels" :key="level.value">{{ format(level.value) }}</li>
         </ul>
-        <svg
-          class="chart_plot"
-          :viewBox="`0 0 ${WIDTH} ${HEIGHT}`"
-          preserveAspectRatio="none"
-          role="img"
-          :aria-label="`${t.performance.chart[metric]}, ${t.performance.ranges[range]}`"
+        <div
+          class="chart_area"
+          :data-testid="`chart_${metric}_area`"
+          @pointerdown="follow"
+          @pointermove="follow"
+          @pointerleave="pointer = null"
+          @pointercancel="pointer = null"
         >
-          <line
-            v-for="level in lines.levels"
-            :key="level.value"
-            class="chart_level"
-            x1="0"
-            :x2="WIDTH"
-            :y1="level.y"
-            :y2="level.y"
-          />
-          <polyline class="chart_highest" :points="lines.highest" />
-          <polyline class="chart_average" :points="lines.average" />
-        </svg>
+          <svg
+            class="chart_plot"
+            :viewBox="`0 0 ${WIDTH} ${HEIGHT}`"
+            preserveAspectRatio="none"
+            role="img"
+            :aria-label="`${t.performance.chart[metric]}, ${t.performance.ranges[range]}`"
+          >
+            <line
+              v-for="level in lines.levels"
+              :key="level.value"
+              class="chart_level"
+              x1="0"
+              :x2="WIDTH"
+              :y1="level.y"
+              :y2="level.y"
+            />
+            <polyline class="chart_highest" :points="lines.highest" />
+            <polyline class="chart_average" :points="lines.average" />
+          </svg>
+          <Transition name="reading">
+            <div v-if="reading" class="chart_reading">
+              <span class="reading_line" :style="{ left: reading.left }"></span>
+              <span
+                class="reading_dot reading_dot_highest"
+                :style="{ left: reading.left, top: reading.highestTop }"
+              ></span>
+              <span
+                class="reading_dot"
+                :style="{ left: reading.left, top: reading.averageTop }"
+              ></span>
+              <div
+                class="reading_box"
+                :class="{ reading_box_late: reading.late }"
+                :style="{ left: reading.left }"
+                :data-testid="`chart_${metric}_reading`"
+              >
+                <strong>{{ reading.when }}</strong>
+                <span>{{ t.performance.chartLegend.average }} {{ reading.average }}</span>
+                <span>{{ t.performance.chartLegend.highest }} {{ reading.highest }}</span>
+              </div>
+            </div>
+          </Transition>
+        </div>
         <div class="chart_axis muted">
           <span v-for="edge in edges" :key="edge">{{ edge }}</span>
         </div>
@@ -122,6 +201,88 @@ const edges = computed(() => {
   li {
     height: 0;
     line-height: 0;
+  }
+}
+
+// Vertical swipes keep scrolling the page.
+.chart_area {
+  position: relative;
+  height: 140px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.chart_reading {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.reading_line,
+.reading_dot,
+.reading_box {
+  position: absolute;
+  transition:
+    left 0.12s ease-out,
+    top 0.12s ease-out,
+    transform 0.12s ease-out;
+}
+
+.reading_line {
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--nas-muted);
+}
+
+.reading_dot {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 2px solid var(--nas-surface);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.reading_dot_highest {
+  background: var(--nas-muted);
+}
+
+.reading_box {
+  top: 0;
+  z-index: 1;
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--nas-border);
+  border-radius: 9px;
+  background: var(--nas-panel);
+  color: var(--nas-foreground);
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translateX(12px);
+}
+
+.reading_box_late {
+  transform: translateX(calc(-100% - 12px));
+}
+
+.reading-enter-active,
+.reading-leave-active {
+  transition: opacity 0.15s;
+}
+
+.reading-enter-from,
+.reading-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading_line,
+  .reading_dot,
+  .reading_box,
+  .reading-enter-active,
+  .reading-leave-active {
+    transition: none;
   }
 }
 

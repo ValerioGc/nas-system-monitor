@@ -4,6 +4,10 @@ import { useI18n } from '@/i18n';
 import { shell } from '@/services/nasShell';
 import type { TracedEvent } from '@/types';
 
+import { NasIcon } from '@valeriogc/nas-base-app';
+
+import searchIcon from '@/assets/icons/search.svg?url';
+
 interface Props {
   events: TracedEvent[];
   columns: [what: string, unit: string, detail: string];
@@ -43,23 +47,28 @@ function openLog(notification: string) {
           <td class="event_when">{{ event.when }}</td>
           <td>{{ event.title }}</td>
           <td>{{ event.unit }}</td>
-          <td class="event_detail">
-            <span :title="event.detail">{{ event.detail }}</span>
-            <details v-if="event.processes?.length">
-              <summary>{{ t.performance.alertProcesses }}</summary>
-              <ul>
-                <li v-for="process in event.processes" :key="process">{{ process }}</li>
-              </ul>
-            </details>
-            <button
-              v-if="event.notification"
-              type="button"
-              class="event_log"
-              :aria-label="`${t.performance.openLog}, ${event.title}`"
-              @click="openLog(event.notification)"
-            >
-              {{ t.performance.openLog }}
-            </button>
+          <td>
+            <div class="event_detail">
+              <div class="event_text">
+                <span :title="event.detail">{{ event.detail }}</span>
+                <details v-if="event.processes?.length">
+                  <summary>{{ t.performance.alertProcesses }}</summary>
+                  <ul>
+                    <li v-for="process in event.processes" :key="process">{{ process }}</li>
+                  </ul>
+                </details>
+              </div>
+              <button
+                v-if="event.notification"
+                type="button"
+                class="icon_button event_log"
+                :title="t.performance.openLog"
+                :aria-label="`${t.performance.openLog}, ${event.title}`"
+                @click="openLog(event.notification)"
+              >
+                <NasIcon :svg="searchIcon" />
+              </button>
+            </div>
           </td>
         </tr>
       </tbody>
@@ -107,7 +116,15 @@ tbody tr:hover {
 }
 
 .event_detail {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
   min-width: 220px;
+}
+
+.event_text {
+  min-width: 0;
 
   > span {
     display: -webkit-box;
@@ -123,12 +140,10 @@ tbody tr:hover {
   }
 }
 
+// As tall as a line of text, so that the rows keep their height.
 .event_log {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font-weight: 650;
+  flex: none;
+  margin: -7px 0;
 }
 
 </style>

@@ -500,6 +500,11 @@ test('the performance section shows its data only with the tracing on and keeps 
   await app.getByTestId('performance_tracing_switch').click();
   await expect(app.getByTestId('performance_state')).toHaveCount(0);
   await expect(app.getByTestId('performance_summary_memory')).toHaveText('3.0 GB / 8.0 GB');
+
+  await app.getByTestId('chart_memory_area').hover();
+  await expect(app.getByTestId('chart_memory_reading')).toContainText('Media');
+  await app.getByTestId('chart_cpu_area').hover();
+  await expect(app.getByTestId('chart_memory_reading')).toHaveCount(0);
   await expect(app.getByTestId('unit_nas-file-manager')).toContainText('300 MB');
   expect(await asked(page)).toContainEqual(['performance-service', { enabled: true }]);
 

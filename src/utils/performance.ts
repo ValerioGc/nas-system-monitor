@@ -94,7 +94,16 @@ export interface ChartLevel {
   y: number;
 }
 
+/** Where a point falls in the box of the lines. */
+export interface ChartSpot {
+  x: number;
+  average: number;
+  highest: number;
+}
+
 export interface ChartLines {
+  /** The place of each point, in the order of the points. */
+  spots: ChartSpot[];
   average: string;
   highest: string;
   /** The highest reading of the period. */
@@ -143,15 +152,29 @@ export function chartLines(
   }));
   const first = points[0]?.at ?? 0;
   const span = Math.max(1, (points.at(-1)?.at ?? 0) - first);
-  const line = (read: (point: HistoryPoint) => number) =>
-    points
-      .map((point) => {
-        const x = points.length === 1 ? width : ((point.at - first) / span) * width;
-        const y = height - (read(point) / top) * height;
-        return `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`;
-      })
-      .join(' ');
-  return { average: line(averageOf), highest: line(highestOf), peak, levels };
+  const rounded = (value: number) => Math.round(value * 10) / 10;
+  const heightOf = (value: number) => rounded(height - (value / top) * height);
+  const spots = points.map((point) => ({
+    x: rounded(points.length === 1 ? width : ((point.at - first) / span) * width),
+    average: heightOf(averageOf(point)),
+    highest: heightOf(highestOf(point)),
+  }));
+  return {
+    spots,
+    average: spots.map((spot) => `${spot.x},${spot.average}`).join(' '),
+    highest: spots.map((spot) => `${spot.x},${spot.highest}`).join(' '),
+    peak,
+    levels,
+  };
+}
+
+/** The index of the point closest to `x`, -1 without points. */
+export function nearestSpot(spots: ChartSpot[], x: number) {
+  return spots.reduce(
+    (best, spot, index) =>
+      best < 0 || Math.abs(spot.x - x) < Math.abs((spots[best]?.x ?? 0) - x) ? index : best,
+    -1,
+  );
 }
 
 /** Units known by their identifier, such as a Samba or Syncthing service. */

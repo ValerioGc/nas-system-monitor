@@ -4,6 +4,7 @@ import { history, overview, unit } from '@/tests/fixtures/performance';
 import {
   ALERT_GROUPS,
   chartLines,
+  nearestSpot,
   formatAlertValue,
   formatCpu,
   formatDuration,
@@ -95,6 +96,15 @@ describe('the lines of a chart', () => {
     expect(scale('memory', 300 * MIB)).toEqual(['384 MB', '256 MB', '128 MB', '0 MB']);
     expect(scale('memory', 1500 * MIB)).toEqual(['1.5 GB', '1.0 GB', '512 MB', '0 MB']);
     expect(scale('memory', 7000 * MIB)).toEqual(['8.0 GB', '6.0 GB', '4.0 GB', '2.0 GB', '0 MB']);
+  });
+
+  it('finds the point closest to a place in the box', () => {
+    const { spots } = chartLines(history(), 'cpu', 600, 100);
+    expect(spots[1]).toEqual({ x: 600, average: 50, highest: 0 });
+    expect(nearestSpot(spots, -20)).toBe(0);
+    expect(nearestSpot(spots, 290)).toBe(0);
+    expect(nearestSpot(spots, 310)).toBe(1);
+    expect(nearestSpot([], 10)).toBe(-1);
   });
 
   it('keeps the least top for a quiet unit and draws a single point at the end', () => {

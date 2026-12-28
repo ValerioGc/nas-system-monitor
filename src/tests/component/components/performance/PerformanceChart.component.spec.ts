@@ -29,6 +29,50 @@ it('draws the average and the highest reading with the peak, the scale and the p
   ]);
 });
 
+it('shows the values of the point closest to the pointer until it leaves', async () => {
+  const wrapper = mount(PerformanceChart, {
+    props: { points: history(), metric: 'cpu', range: 'day' },
+    global: { stubs: { transition: false } },
+  });
+  const area = wrapper.get('[data-testid="chart_cpu_area"]');
+  const reading = '[data-testid="chart_cpu_reading"]';
+  area.element.getBoundingClientRect = () => ({ left: 100, width: 300 }) as DOMRect;
+  expect(wrapper.find(reading).exists()).toBe(false);
+
+  await area.trigger('pointermove', { clientX: 130 });
+  expect(wrapper.get(reading).text()).toMatch(/Average 1%\s*Highest 3%/);
+  expect(wrapper.get(reading).classes()).not.toContain('reading_box_late');
+
+  await area.trigger('pointermove', { clientX: 390 });
+  expect(wrapper.get(reading).text()).toMatch(/Average 2%\s*Highest 4%/);
+  expect(wrapper.get(reading).classes()).toContain('reading_box_late');
+
+  await wrapper.setProps({ metric: 'memory' });
+  expect(wrapper.get('[data-testid="chart_memory_reading"]').text()).toMatch(
+    /120 MB\s*Highest 130 MB/,
+  );
+
+  await wrapper.setProps({ points: [] });
+  expect(wrapper.find('[data-testid="chart_memory_reading"]').exists()).toBe(false);
+});
+
+it('hides the values when the pointer leaves the plot', async () => {
+  const wrapper = mount(PerformanceChart, {
+    props: { points: history(), metric: 'cpu', range: 'day' },
+    global: { stubs: { transition: true } },
+  });
+  const area = wrapper.get('[data-testid="chart_cpu_area"]');
+  area.element.getBoundingClientRect = () => ({ left: 0, width: 300 }) as DOMRect;
+  await area.trigger('pointermove', { clientX: 10 });
+  expect(wrapper.find('[data-testid="chart_cpu_reading"]').exists()).toBe(true);
+  await area.trigger('pointerleave');
+  expect(wrapper.find('[data-testid="chart_cpu_reading"]').exists()).toBe(false);
+
+  area.element.getBoundingClientRect = () => ({ left: 0, width: 0 }) as DOMRect;
+  await area.trigger('pointermove', { clientX: 10 });
+  expect(wrapper.find('[data-testid="chart_cpu_reading"]').exists()).toBe(false);
+});
+
 it('writes the memory in megabytes, dates the month by day and says when it has no values', async () => {
   const wrapper = mount(PerformanceChart, {
     props: { points: history(), metric: 'memory', range: 'month' },
