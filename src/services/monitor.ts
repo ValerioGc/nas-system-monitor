@@ -1,10 +1,11 @@
 import { askNasShell } from '@/services/nasShell';
 import type { ProcessAction, ProcessEntry, Telemetry } from '@/types';
+import { reach } from '@/services/reach';
 
 const RESTART_WAIT_MS = 125000;
 
 export async function readTelemetry(): Promise<Telemetry> {
-  const response = await fetch('api/telemetry', {
+  const response = await reach('api/telemetry', {
     cache: 'no-store',
     signal: AbortSignal.timeout(10000),
   });

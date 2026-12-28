@@ -3,7 +3,7 @@
 import { computed } from 'vue';
 import { locale, useI18n } from '@/i18n';
 import { useSharedPerformance } from '@/composables/usePerformance';
-import type { HistoryRange, PerformanceAlert } from '@/types';
+import type { HistoryRange, PerformanceAlert, TracedEvent, TracedOperation } from '@/types';
 import {
   formatAlertValue,
   formatCpu,
@@ -14,6 +14,7 @@ import {
 } from '@/utils/performance';
 import { NasEmptyState, NasSwitch } from '@valeriogc/nas-base-app';
 
+import EventTable from '@/components/performance/EventTable.vue';
 import PerformanceChart from '@/components/performance/PerformanceChart.vue';
 import UnitTable from '@/components/performance/UnitTable.vue';
 
@@ -29,7 +30,8 @@ const { overview, error, busy, unit, range, history, load, choose, toggleTracing
 
 const units = computed(() => machineUnits(overview.value?.units ?? []));
 const kinds = computed(() => t.value.performance.kinds);
-const name = (id: string) => nameOf(id, overview.value?.units ?? [], kinds.value);
+const name = (id: string, label?: string) =>
+  nameOf(id, overview.value?.units ?? [], kinds.value, label);
 
 const tracing = computed({
   get: () => overview.value?.service.enabled ?? false,
@@ -80,13 +82,66 @@ const timeFormat = computed(
 );
 const when = (at: number) => timeFormat.value.format(at);
 
-function alertLine(alert: PerformanceAlert) {
-  const line = t.value.performance.alertValue(
-    formatAlertValue(alert.kind, alert.value),
-    formatAlertValue(alert.kind, alert.normal),
-  );
-  return alert.notified ? `${line} · ${t.value.performance.notified}` : line;
+const joined = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(' · ');
+
+function alertEvent(alert: PerformanceAlert): TracedEvent {
+  const { performance } = t.value;
+  return {
+    key: `performance_alert_${alert.id}`,
+    when: when(alert.at),
+    title: performance.alertKinds[alert.kind],
+    unit: name(alert.unit, alert.unitName),
+    detail: joined(
+      performance.alertValue(
+        formatAlertValue(alert.kind, alert.value),
+        formatAlertValue(alert.kind, alert.normal),
+      ),
+      alert.notified && performance.notified,
+    ),
+    processes: alert.processes.map(
+      (process) =>
+        `${process.name} (${process.pid}), ${performance.processUse(formatMemory(process.memory), formatDuration(process.cpuTimeMs))}`,
+    ),
+    notification: alert.notification,
+  };
 }
+
+const failed = (operation: TracedOperation) => operation.outcome === 'failed';
+
+function operationEvent(operation: TracedOperation): TracedEvent {
+  const { performance } = t.value;
+  return {
+    key: `performance_operation_${operation.task}_${operation.startedAt}`,
+    when: when(operation.startedAt),
+    title: failed(operation) ? performance.failed(operation.name) : operation.name,
+    unit: name(operation.source, operation.sourceName),
+    detail: joined(
+      operation.outcome === 'cancelled' && performance.cancelled,
+      operation.detail,
+      formatDuration(operation.durationMs),
+    ),
+    notification: operation.notification,
+  };
+}
+
+/** The anomalies and the operations that failed, the newest first. */
+const alerts = computed(() =>
+  [
+    ...(overview.value?.alerts ?? []).map((alert) => ({ at: alert.at, event: alertEvent(alert) })),
+    ...(overview.value?.operations ?? []).filter(failed).map((operation) => ({
+      at: operation.startedAt,
+      event: operationEvent(operation),
+    })),
+  ]
+    .sort((left, right) => right.at - left.at)
+    .map(({ event }) => event),
+);
+
+const operations = computed(() =>
+  (overview.value?.operations ?? [])
+    .filter((operation) => !failed(operation))
+    .map((operation) => operationEvent(operation)),
+);
 
 </script>
 
@@ -177,58 +232,22 @@ function alertLine(alert: PerformanceAlert) {
 
       <section class="performance_block" :aria-label="t.performance.alertsTitle">
         <h2>{{ t.performance.alertsTitle }}</h2>
-        <ul v-if="overview?.alerts.length" class="event_list" data-testid="performance_alerts">
-          <li
-            v-for="alert in overview.alerts"
-            :key="alert.id"
-            class="surface_card"
-            :data-testid="`performance_alert_${alert.id}`"
-          >
-            <div class="event_heading">
-              <strong>{{ t.performance.alertKinds[alert.kind] }} · {{ name(alert.unit) }}</strong>
-              <span class="muted">{{ when(alert.at) }}</span>
-            </div>
-            <p class="muted">
-              {{ alertLine(alert) }}
-            </p>
-            <details v-if="alert.processes.length">
-              <summary>{{ t.performance.alertProcesses }}</summary>
-              <ul class="event_processes">
-                <li v-for="process in alert.processes" :key="process.pid">
-                  {{ process.name }} ({{ process.pid }}),
-                  {{
-                    t.performance.processUse(
-                      formatMemory(process.memory),
-                      formatDuration(process.cpuTimeMs),
-                    )
-                  }}
-                </li>
-              </ul>
-            </details>
-          </li>
-        </ul>
-        <p v-else class="muted">{{ t.performance.noAlerts }}</p>
+        <EventTable
+          :events="alerts"
+          :columns="[t.performance.alert, t.performance.origin, t.performance.detail]"
+          :empty="t.performance.noAlerts"
+          testid="performance_alerts"
+        />
       </section>
 
       <section class="performance_block" :aria-label="t.performance.operationsTitle">
         <h2>{{ t.performance.operationsTitle }}</h2>
-        <ul
-          v-if="overview?.operations.length"
-          class="event_list"
-          data-testid="performance_operations"
-        >
-          <li v-for="operation in overview.operations" :key="operation.task" class="surface_card">
-            <div class="event_heading">
-              <strong>{{ operation.name }} · {{ name(operation.source) }}</strong>
-              <span class="muted">{{ when(operation.startedAt) }}</span>
-            </div>
-            <p class="muted">
-              {{ formatDuration(operation.durationMs) }} ·
-              {{ t.performance.outcomes[operation.outcome] ?? operation.outcome }}
-            </p>
-          </li>
-        </ul>
-        <p v-else class="muted">{{ t.performance.noOperations }}</p>
+        <EventTable
+          :events="operations"
+          :columns="[t.performance.operation, t.performance.origin, t.performance.detail]"
+          :empty="t.performance.noOperations"
+          testid="performance_operations"
+        />
       </section>
     </template>
   </section>
@@ -313,33 +332,6 @@ function alertLine(alert: PerformanceAlert) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 10px;
-}
-
-.event_list {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  > li {
-    display: grid;
-    gap: 4px;
-    padding: 12px 16px;
-  }
-}
-
-.event_heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 12px;
-}
-
-.event_processes {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  font-size: 13px;
 }
 
 </style>

@@ -68,7 +68,13 @@ async function openInShell(
       traced('nas-file-manager', 'app', 'File', 300 * MIB, null),
       traced('launcher', 'launcher', null, 40 * MIB, null),
     ],
-    operations: [],
+    operations: Array.from({ length: 40 }, (_, index) => ({
+      task: 'run-' + index, source: index ? 'nas-backup-manager' : 'nas-app-manager',
+      sourceName: index ? 'Backup' : 'Gestore applicazioni', name: index ? 'Foto' : 'Musica',
+      startedAt: 1766480400000 - index * 3600000, durationMs: 60000,
+      outcome: index ? 'done' : 'failed', detail: index ? index + ' file' : 'Spazio esaurito',
+      notification: index ? null : '31',
+    })),
     alerts: [],
   };
   const answers = {
@@ -116,6 +122,10 @@ async function openInShell(
     }
     if (data.type === 'notify') {
       window.asked.push(['notify', { title: data.title, message: data.message, tone: data.tone }]);
+      return;
+    }
+    if (data.type === 'open') {
+      window.asked.push(['open', { app: data.app, location: data.location }]);
       return;
     }
     if (!(data.type in answers)) return;
@@ -514,5 +524,17 @@ test('the performance section shows its data only with the tracing on and keeps 
   await app.getByTestId('unit_show_nas-file-manager').click();
   await expect(app.getByTestId('performance_history_title')).toHaveText('Storico di File');
   await expect(app.getByTestId('chart_memory').locator('polyline')).toHaveCount(2);
+  await expect(app.getByTestId('performance_alerts')).toContainText(
+    'Operazione non riuscita, Musica',
+  );
+  const operations = app.getByTestId('performance_operations');
+  await expect(operations.locator('tbody tr')).toHaveCount(39);
+  const box = await operations.evaluate((table) => [table.clientHeight, table.scrollHeight]);
+  expect(box[0]).toBeLessThanOrEqual(320);
+  expect(box[1]).toBeGreaterThan(box[0]!);
+  await app.getByRole('button', { name: 'Apri registro, Operazione non riuscita, Musica' }).click();
+  await expect
+    .poll(() => asked(page))
+    .toContainEqual(['open', { app: 'nas-log-manager', location: '?notification=31' }]);
   await page.screenshot({ path: '/tmp/nas-monitor-performance.png', fullPage: true });
 });

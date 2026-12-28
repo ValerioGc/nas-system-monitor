@@ -173,10 +173,11 @@ export function nameOf(
   id: string,
   units: TracedUnit[],
   kinds: Translations['performance']['kinds'],
+  label: string = id,
 ) {
   const found = units.find((unit) => unit.id === id);
   if (found) {
     return unitName(found, kinds);
   }
-  return id === 'machine' || id === 'swap' ? kinds[id] : id;
+  return id === 'machine' || id === 'swap' ? kinds[id] : label;
 }

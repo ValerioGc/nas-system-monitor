@@ -1,4 +1,5 @@
 export const it = {
+  nasUnreachable: 'Il NAS non risponde. Verificare che sia acceso e collegato alla rete.',
   appName: 'Monitor sistema',
   sectionsLabel: 'Sezioni',
   sections: { monitor: 'Monitor', processes: 'Processi', performance: 'Prestazioni' },
@@ -196,11 +197,14 @@ export const it = {
     processUse: (memory: string, cpu: string) => `${memory}, ${cpu} di processore`,
     operationsTitle: 'Operazioni recenti',
     noOperations: 'Nessuna operazione registrata',
-    outcomes: {
-      done: 'Completata',
-      failed: 'Non riuscita',
-      cancelled: 'Annullata',
-    } as Record<string, string>,
+    when: 'Data',
+    alert: 'Avviso',
+    operation: 'Operazione',
+    origin: 'Origine',
+    detail: 'Dettaglio',
+    openLog: 'Apri registro',
+    failed: (name: string) => `Operazione non riuscita, ${name}`,
+    cancelled: 'Annullata',
     watchdog: 'Riavvio automatico di launcher e gateway',
     watchdogHint:
       'Launcher e gateway vengono riavviati quando non rispondono per 2 minuti. La disattivazione da console o SSH è descritta nel manuale utente.',

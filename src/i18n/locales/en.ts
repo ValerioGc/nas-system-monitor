@@ -1,6 +1,7 @@
 import type { it } from '@/i18n/locales/it';
 
 export const en: typeof it = {
+  nasUnreachable: 'The NAS does not answer. Check that it is on and connected to the network.',
   appName: 'System monitor',
   sectionsLabel: 'Sections',
   sections: { monitor: 'Monitor', processes: 'Processes', performance: 'Performance' },
@@ -188,11 +189,14 @@ export const en: typeof it = {
     processUse: (memory: string, cpu: string) => `${memory}, ${cpu} of processor`,
     operationsTitle: 'Recent operations',
     noOperations: 'No operations recorded',
-    outcomes: {
-      done: 'Completed',
-      failed: 'Failed',
-      cancelled: 'Cancelled',
-    } as Record<string, string>,
+    when: 'Date',
+    alert: 'Alert',
+    operation: 'Operation',
+    origin: 'Source',
+    detail: 'Detail',
+    openLog: 'Open log',
+    failed: (name: string) => `Operation failed, ${name}`,
+    cancelled: 'Cancelled',
     watchdog: 'Automatic restart of launcher and gateway',
     watchdogHint:
       'Launcher and gateway are restarted when they do not answer for 2 minutes. Turning it off from a console or SSH is described in the user manual.',

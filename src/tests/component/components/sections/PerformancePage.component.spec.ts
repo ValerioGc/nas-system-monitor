@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import PerformancePage from '@/components/sections/PerformancePage.vue';
 import { setLocale } from '@/i18n';
+import { shell } from '@/services/nasShell';
 import { readHistory, readPerformance, setTracing } from '@/services/performance';
 import { history, overview } from '@/tests/fixtures/performance';
 
@@ -41,16 +42,32 @@ it('sums up the machine and lists services, alerts and operations', async () => 
   expect(wrapper.find('[data-testid="performance_state"]').exists()).toBe(false);
 
   const growth = wrapper.get('[data-testid="performance_alert_7"]');
-  expect(growth.text()).toContain('Memoria in crescita · File');
+  expect(growth.findAll('td')[1]?.text()).toBe('Memoria in crescita');
+  expect(growth.findAll('td')[2]?.text()).toBe('File');
   expect(growth.text()).toContain('300 MB, riferimento 100 MB · Notificato');
   expect(growth.get('details').text()).toContain('node (412), 280 MB, 1 min di processore');
   expect(wrapper.get('[data-testid="performance_alert_8"]').text()).toContain(
-    'Processore del NAS sovraccarico · NAS',
+    'Processore del NAS sovraccarico',
   );
   const operations = wrapper.get('[data-testid="performance_operations"]').text();
-  expect(operations).toContain('Copia notturna · nas-backup-manager');
-  expect(operations).toContain('2 min · Completata');
-  expect(operations).toContain('400 ms · stuck');
+  expect(operations).toContain('Backup');
+  expect(operations).toContain('12 file · 2 min');
+  expect(operations).toContain('Annullata · 400 ms');
+  expect(operations).not.toContain('Musica');
+});
+
+it('shows a failed operation among the alerts and opens its log', async () => {
+  const openApp = vi.spyOn(shell, 'openApp').mockReturnValue(true);
+  const wrapper = await mounted();
+  const rows = wrapper.findAll('[data-testid="performance_alerts"] tbody tr');
+  expect(rows).toHaveLength(3);
+  expect(rows[0]?.text()).toContain('Operazione non riuscita, Musica');
+  expect(rows[0]?.text()).toContain('Gestore applicazioni');
+  expect(rows[0]?.text()).toContain('Spazio esaurito · 7 min');
+  expect(rows[1]?.find('button').exists()).toBe(false);
+
+  await rows[0]?.get('button').trigger('click');
+  expect(openApp).toHaveBeenCalledWith('nas-log-manager', '?notification=31');
 });
 
 it('shows the history of the chosen unit and period and goes back to the machine', async () => {

@@ -125,6 +125,21 @@ export interface TracedOperation {
   startedAt: number;
   durationMs: number;
   outcome: string;
+  detail?: string;
+  sourceName?: string;
+  /** The notification with the log of a failure. */
+  notification?: string | null;
+}
+
+/** An alert or an operation as a row of its table. */
+export interface TracedEvent {
+  key: string;
+  when: string;
+  title: string;
+  unit: string;
+  detail: string;
+  processes?: string[];
+  notification?: string | null;
 }
 
 export type AlertKind =
@@ -155,6 +170,8 @@ export interface PerformanceAlert {
   normal: number;
   notified: boolean;
   processes: AlertProcess[];
+  unitName?: string;
+  notification?: string | null;
 }
 
 export interface Thresholds {
