@@ -1,6 +1,6 @@
 [package]
 name = "nas-system-monitor-axum"
-version = "0.9.12"
+version = "0.9.13"
 edition = "2021"
 autotests = false
 

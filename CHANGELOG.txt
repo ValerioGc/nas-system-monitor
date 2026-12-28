@@ -2,6 +2,12 @@
 
 All notable changes to nas-system-monitor are documented in this file.
 
+## [0.9.13]
+
+### Added
+
+- Enhance performance tracking with new history ranges and uptime metrics.
+
 ## [0.9.12]
 
 ### Added
