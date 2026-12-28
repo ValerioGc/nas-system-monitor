@@ -2,6 +2,12 @@
 
 All notable changes to nas-system-monitor are documented in this file.
 
+## [0.9.11]
+
+### Added
+
+- Implement event tracking and logging for performance alerts and operations.
+
 ## [0.9.10]
 
 ### Fixed

@@ -3,7 +3,7 @@
   "app": {
     "id": "nas-system-monitor",
     "name": "System monitor",
-    "version": "0.9.10",
+    "version": "0.9.11",
     "icon": "icon.svg",
     "category": "system",
     "system": true
