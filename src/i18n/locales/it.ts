@@ -131,7 +131,7 @@ export const it = {
     intro:
       'Uso di memoria e processore dei servizi del NAS, con storico, avvisi e operazioni recenti.',
     tracing: 'Tracciamento delle prestazioni',
-    tracingHint: 'Rileva memoria e processore ogni 10 secondi. Disattivato non consuma risorse.',
+    tracingHint: 'Rilevazione dell’uso di memoria e processore.',
     unavailableTitle: 'Tracciamento non disponibile',
     unavailable: 'Il tracciamento richiede un NAS installato.',
     offTitle: 'Tracciamento disattivato',
@@ -213,8 +213,7 @@ export const it = {
     failed: (name: string) => `Operazione non riuscita, ${name}`,
     cancelled: 'Annullata',
     watchdog: 'Riavvio automatico di launcher e gateway',
-    watchdogHint:
-      'Launcher e gateway vengono riavviati quando non rispondono per 2 minuti. La disattivazione da console o SSH è descritta nel manuale utente.',
+    watchdogHint: 'Riavvio di launcher e gateway quando non rispondono.',
     watchdogPending: 'Attivo dal prossimo avvio dei servizi.',
     notify: 'Notifiche delle anomalie',
     notifyHint: 'Disponibili solo con il tracciamento attivo.',

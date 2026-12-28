@@ -123,7 +123,7 @@ export const en: typeof it = {
     intro:
       'Memory and processor use of the NAS services, with history, alerts and recent operations.',
     tracing: 'Performance tracing',
-    tracingHint: 'Reads memory and processor every 10 seconds. When off it uses no resources.',
+    tracingHint: 'Tracking of memory and processor use.',
     unavailableTitle: 'Tracing unavailable',
     unavailable: 'Tracing requires an installed NAS.',
     offTitle: 'Tracing off',
@@ -205,8 +205,7 @@ export const en: typeof it = {
     failed: (name: string) => `Operation failed, ${name}`,
     cancelled: 'Cancelled',
     watchdog: 'Automatic restart of launcher and gateway',
-    watchdogHint:
-      'Launcher and gateway are restarted when they do not answer for 2 minutes. Turning it off from a console or SSH is described in the user manual.',
+    watchdogHint: 'Restart of launcher and gateway when they do not answer.',
     watchdogPending: 'Active from the next start of the services.',
     notify: 'Notifications of anomalies',
     notifyHint: 'Available only while the tracing is on.',

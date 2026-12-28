@@ -118,10 +118,10 @@ it('turns the categories off with the notifications, and everything off without 
   expect(off.get('[data-testid="performance_watchdog"]').attributes('disabled')).toBeUndefined();
 });
 
-it('asks for the watchdog at once and points to the manual to turn it off', async () => {
+it('asks for the watchdog at once, described without technical details', async () => {
   vi.mocked(setWatchdog).mockResolvedValueOnce({ enabled: true, applied: false });
   const wrapper = await mounted();
-  expect(wrapper.text()).toContain('descritta nel manuale utente');
+  expect(wrapper.text()).toContain('Riavvio di launcher e gateway quando non rispondono.');
   expect(wrapper.text()).not.toContain('systemctl');
 
   await wrapper.get('[data-testid="performance_watchdog"]').setValue(true);
